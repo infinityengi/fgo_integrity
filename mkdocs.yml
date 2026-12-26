@@ -30,6 +30,7 @@ nav:
       - Specification: design/spec.md
       - Decisions: design/decisions.md
   - Roadmap:
+      - Overview & Timeline: roadmap/OVERVIEW.md
       - Status Board: roadmap/STATUS.md
       - Execution Plan: roadmap/EXECUTION_PLAN.md
       - M00 Scaffold & Synthetic: roadmap/M00-scaffold-and-toy.md

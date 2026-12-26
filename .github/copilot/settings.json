@@ -1,0 +1,21 @@
+{
+  "disabledSkills": [
+    "robot-data-quality",
+    "navigation",
+    "isaac-sim",
+    "omniverse-usd-performance-tuning",
+    "physical-ai-physics-selection",
+    "imitation-learning",
+    "robot-reinforcement-learning",
+    "sim2real-iteration",
+    "motion-planning",
+    "robot-bringup",
+    "frontend-design",
+    "webapp-testing",
+    "docx",
+    "cli-hub-meta-skill",
+    "start-project",
+    "skill-creator",
+    "writing-for-agents"
+  ]
+}
