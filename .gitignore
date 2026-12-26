@@ -1,0 +1,50 @@
+# Python & tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.hypothesis/
+dist/
+
+# Docs build output
+site/
+
+# Build / ROS 2 artifacts
+build/
+install/
+log/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+runs/
+HANDOFF.md
+
+# Local PDFs & datasets (NEVER commit raw data or copyrighted PDFs)
+papers/pdfs/*.pdf
+!papers/pdfs/.gitkeep
+data/raw/*
+!data/raw/.gitkeep
+data/mcap/*
+!data/mcap/.gitkeep
+*.bag
+*.mcap
+*.obs
+*.nav
+*.rnx
+*.ubx
+*.sbf
+*.bin
+*.parquet
+*.onnx
+*.rrd
+!tests/fixtures/**
+
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
+.idea/

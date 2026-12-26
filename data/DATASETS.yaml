@@ -1,0 +1,117 @@
+# Machine-readable dataset link registry (NO automatic downloads in repo)
+version: 1
+local_raw_dir: data/raw
+local_mcap_dir: data/mcap
+
+datasets:
+  - id: gvins_sports_field
+    wave: 1
+    url: "https://github.com/HKUST-Aerial-Robotics/GVINS-Dataset"
+    license: "CC-BY-NC-SA-4.0"
+    commercial_clean: false
+    approx_size_gb: 3
+    format: "ros1_bag (gnss_comm msgdefs embedded; parse without linking GPL gnss_comm)"
+    raw_gnss: true
+    ground_truth: "rtk_fixed_only (carr_soln == 2)"
+    role: "M01 open-sky Doppler/clock bring-up"
+
+  - id: urbannav_hk_medium
+    wave: 1
+    url: "https://github.com/IPNL-POLYU/UrbanNavDataset"
+    license: "MIT"
+    commercial_clean: true
+    approx_size_gb: 7
+    format: "rinex_3.02 + ros1_bag"
+    raw_gnss: true
+    ground_truth: "novatel_span_cpt"
+    role: "M01-M05 primary dev & uncert_ublox_mit.onnx train"
+
+  - id: fgi_jammertest_2025
+    wave: 2
+    url: "https://etsin.fairdata.fi/dataset/095782a8-4e31-456e-8719-7021b4c96362"
+    license: "per-record-open-research"
+    commercial_clean: false
+    approx_size_gb: 8
+    format: "septentrio_sbf + rinex + logs"
+    raw_gnss: true
+    ground_truth: "event_schedule + reference_receiver"
+    role: "M03 primary interference profile calibration + real RINEX replay"
+
+  - id: jammertest_2024_zenodo
+    wave: 2
+    url: "https://zenodo.org/records/15911359"
+    plan_url: "https://github.com/NPRA/jammertest-plan"
+    license: "per-record-open-research"
+    commercial_clean: false
+    approx_size_gb: 4
+    format: "ubx + rinex"
+    raw_gnss: true
+    ground_truth: "npra_test_plan"
+    role: "M03 secondary u-blox attack calibration"
+
+  - id: fraunhofer_jammertest_2025
+    wave: 2
+    url: "https://zenodo.org/records/21332689"
+    paper_url: "https://arxiv.org/abs/2608.15819"
+    license: "per-record-open-research"
+    commercial_clean: false
+    approx_size_gb: 5
+    format: "iq + metadata"
+    raw_gnss: false
+    ground_truth: "campaign_logs"
+    role: "Optional cross-check of interference taxonomy"
+
+  - id: urbannav_hk_harsh_and_deep
+    wave: 2
+    url: "https://github.com/IPNL-POLYU/UrbanNavDataset"
+    license: "MIT"
+    commercial_clean: true
+    approx_size_gb: 12
+    format: "rinex_3.02 + ros1_bag"
+    raw_gnss: true
+    ground_truth: "novatel_span_cpt"
+    role: "Locked held-out test (Mong Kok) & calibration (Deep-Urban 1st half)"
+
+  - id: urbanloco_hk
+    wave: 3
+    url: "https://github.com/weisongwen/UrbanLoco"
+    license: "CC-BY-NC-SA-4.0"
+    commercial_clean: false
+    approx_size_gb: 10
+    format: "ros1_bag + rinex"
+    raw_gnss: true
+    ground_truth: "novatel_span_cpt"
+    role: "M03/M06 LiDAR degeneracy + stealthy pull-off failure-mode test"
+
+  - id: gsdc_2023_2024_train
+    wave: 3
+    url: "https://www.kaggle.com/competitions/smartphone-decimeter-2023/data"
+    license: "CC-BY-NC-SA-3.0-IGO"
+    commercial_clean: false
+    approx_size_gb: 15
+    format: "gnss_logger_csv + rinex + imu"
+    raw_gnss: true
+    ground_truth: "novatel_span"
+    role: "Optional M05 pretraining for uncert_multi_nc.onnx (train split only)"
+
+  - id: tuni2025_iq
+    wave: optional_iq
+    url: "https://doi.org/10.5281/zenodo.15470142"
+    license: "CC-BY-4.0"
+    commercial_clean: true
+    approx_size_gb: 250
+    format: "raw_iq (requires SDR)"
+    raw_gnss: false
+    ground_truth: "lab_scenario"
+    role: "Skipped in v1.0; reference citation only"
+
+  - id: texbat_iq
+    wave: optional_iq
+    url: "https://rnl-data.ae.utexas.edu/datastore/texbat/tbION_for_distribution.pdf"
+    license: "research-use"
+    commercial_clean: false
+    approx_size_gb: 120
+    format: "raw_iq (requires SDR)"
+    raw_gnss: false
+    ground_truth: "lab_scenario"
+    role: "Skipped in v1.0; canonical spoofing taxonomy reference"

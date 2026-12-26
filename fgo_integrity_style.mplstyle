@@ -1,0 +1,29 @@
+# Publication-grade, colorblind-safe Okabe-Ito matplotlib style
+figure.dpi: 150
+savefig.dpi: 200
+savefig.bbox: tight
+savefig.pad_inches: 0.08
+font.family: sans-serif
+font.sans-serif: DejaVu Sans, Liberation Sans, Arial
+font.size: 9.5
+axes.titlesize: 10.5
+axes.titleweight: bold
+axes.labelsize: 9.5
+axes.edgecolor: "#334155"
+axes.linewidth: 0.8
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: True
+grid.color: "#CBD5E1"
+grid.linewidth: 0.55
+grid.linestyle: "--"
+grid.alpha: 0.7
+legend.frameon: True
+legend.framealpha: 0.92
+legend.edgecolor: "#CBD5E1"
+legend.fontsize: 8.2
+xtick.labelsize: 8.5
+ytick.labelsize: 8.5
+lines.linewidth: 1.8
+# Okabe-Ito inspired cycle
+axes.prop_cycle: cycler('color', ['0072B2', 'D55E00', '009E73', 'CC79A7', 'E69F00', '56B4E9', '334155'])

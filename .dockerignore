@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+site
+runs
+data
+papers/pdfs
+ros2_ws/build
+ros2_ws/install
+ros2_ws/log
+HANDOFF.md

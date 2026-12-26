@@ -1,0 +1,45 @@
+site_name: fgo_integrity
+site_description: Integrity-aware GNSS/IMU/LiDAR factor-graph localization (GTSAM + ROS 2 Jazzy) with Woodbury ARAIM protection levels
+site_url: https://infinityengi.github.io/fgo_integrity/
+repo_url: https://github.com/infinityengi/fgo_integrity
+repo_name: infinityengi/fgo_integrity
+docs_dir: docs
+site_dir: site
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.tabs
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight
+
+nav:
+  - Home: index.md
+  - Getting Started: GETTING_STARTED.md
+  - Synthetic Verification: results.md
+  - Design:
+      - Specification: design/spec.md
+      - Decisions: design/decisions.md
+  - Roadmap:
+      - Status Board: roadmap/STATUS.md
+      - Execution Plan: roadmap/EXECUTION_PLAN.md
+      - M00 Scaffold & Synthetic: roadmap/M00-scaffold-and-toy.md
+      - M01 Data & SPP: roadmap/M01-data-and-spp.md
+      - M02 GTSAM TC Baseline: roadmap/M02-gtsam-tc-baseline.md
+      - M03 Injector & LiDAR: roadmap/M03-injector-and-lidar.md
+      - M04 FDE & ARAIM PL: roadmap/M04-fde-and-araim-pl.md
+      - M05 ONNX & Conformal: roadmap/M05-hybrid-onnx-and-conformal.md
+      - M06 Benchmarks & CLAIX: roadmap/M06-headless-bench-and-claix.md
+      - M07 Visuals & Release: roadmap/M07-visuals-report-and-release.md
+  - Research:
+      - Reference Papers: research/literature.md
+      - Dataset Registry: research/datasets.md

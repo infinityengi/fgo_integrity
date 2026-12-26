@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use fgo_integrity in research or engineering work, please cite it as below."
+title: "fgo_integrity: Integrity-Aware GNSS/IMU/LiDAR Factor-Graph Fusion"
+authors:
+  - family-names: "Sahu"
+    given-names: "Om Prakash"
+    affiliation: "RWTH Aachen University"
+repository-code: "https://github.com/infinityengi/fgo_integrity"
+url: "https://infinityengi.github.io/fgo_integrity/"
+license: "Apache-2.0"
+version: "0.1.0"
+date-released: "2026-12-26"
+keywords:
+  - gnss
+  - factor-graph
+  - gtsam
+  - ros2
+  - integrity-monitoring
+  - araim
+  - protection-levels
+  - spoofing-detection
+  - state-estimation
