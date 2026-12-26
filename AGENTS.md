@@ -16,7 +16,7 @@
 
 ## Policy
 
-- **Commit identity:** `Om Prakash Sahu <op.rksahu@gmail.com>` (GitHub: `infinityengi`).
+- **Commit identity & message policy:** Use author and committer name `infinityengi` and email `op.rksahu@gmail.com` **only** (`git config user.name "infinityengi"`, `git config user.email "op.rksahu@gmail.com"`). **Never** include `Co-authored-by:` or any AI/tool trailers in commit messages.
 - **Clean-room & license rule (Invariant `I7`):** This repository is **Apache-2.0**. Never vendor, copy, or link GPL-licensed code (`GVINS`, `gnss_comm`, `IC-GVINS`, `FAST-LIO2`, `GLIO`, `evo` Python API). CLI-only or separate-container boundaries apply. Do not copy code from RWTH IRT's `gnssFGO`; `fgo_integrity` is an independent discrete fixed-lag architecture.
 - **No dataset commits (Invariant `I6`):** Never commit raw/processed GNSS logs, bags, PDFs, or model checkpoints larger than test fixtures. Only commit manifest YAML/URLs under `data/` and BibTeX/summaries under `papers/`.
 - **Honest scientific reporting:** Never present synthetic or simulation results as real-world validation or safety certification. Never weaken a test threshold or hide a failed/missing run to make a table look better—record negative or partial results transparently and document pivots in `docs/design/decisions.md`.

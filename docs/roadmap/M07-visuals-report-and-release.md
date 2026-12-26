@@ -8,6 +8,7 @@
 - [ ] Real-data Stanford 2×2 diagram, error-vs-HPL timeline, and detection-delay plots published in `docs/assets/`.
 - [ ] README GIF updated to real UrbanNav Mong Kok replay with growing HPL ellipse and grey excluded satellites.
 - [ ] Tag `v1.0.0` release with verified `CITATIONS`, `LICENSE`, and clean license audit (`I7`).
+- [ ] Pre-public cleanup before flipping repository visibility back to public: remove/untrack internal `deep_research/` notes and any internal agent/session scratch files (keep `SPEC.md`, `docs/design/decisions.md`, tests, and real-data assets).
 
 ## Stretch Goals
 - [ ] Embed interactive Rerun web viewer (`.rrd`) on GitHub Pages.
