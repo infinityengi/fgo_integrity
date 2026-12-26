@@ -1,0 +1,96 @@
+# Geofenced & temporally guarded dataset splits for M05 (Invariant I6).
+# Clean-room Apache-2.0 configuration; zero raw data committed.
+version: 1
+invariant: I6
+geofence_buffer_m: 500.0
+license_partition: mit_apache_clean
+
+honest_reporting_note: >-
+  Under the M05.1 escape hatch (docs/roadmap/EXECUTION_PLAN.md), only
+  UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui loop, ~450 m x 650 m driven twice)
+  is currently downloaded locally. Accordingly, train, cal, and val are
+  temporally contiguous intra-route holdout blocks separated by >= 15 s guard
+  intervals (exceeding the 10 s BatchFixedLagSmoother window), with val
+  ([145, 360] s) completely isolating the M03 [150, 350] s attack benchmark
+  windows from both train ([375, 786] s) and cal ([10, 130] s). True
+  geographic out-of-distribution generalization requires the strictly held-out
+  test geofences below (>= 500 m separation from Medium-Urban-1; Mong Kok at
+  ~1,976 m minimum distance).
+
+datasets:
+  urbannav_hk_medium:
+    split: temporal_partition
+    license: MIT
+    commercial_clean: true
+    available_locally: true
+    location: "Tsim Sha Tsui, Hong Kong"
+    origin_ecef_m: [-2418181.499407, 5385962.291626, 2405305.182234]
+    bbox_deg:
+      lat_min: 22.2971
+      lat_max: 22.3030
+      lon_min: 114.1754
+      lon_max: 114.1799
+    smoother_lag_window_s: 10.0
+    temporal_guard_s: 15.0
+    temporal_splits:
+      cal:
+        t_start_s: 10.0
+        t_end_s: 130.0
+        role: frozen_offline_split_conformal_calibration
+        notes: "Clean pre-attack Lap 1 segment after 10 s SPP startup guard."
+      val:
+        t_start_s: 145.0
+        t_end_s: 360.0
+        role: intra_route_temporal_validation
+        notes: "Isolates M03 [150, 350] s attack benchmark windows out-of-train and out-of-cal."
+      train:
+        t_start_s: 375.0
+        t_end_s: 786.0
+        role: ml_training
+        notes: "Full Lap 2; synthetic training attacks use train-only windows [430, 740] s and seeds 101-104."
+    guards:
+      - [0.0, 10.0]
+      - [130.0, 145.0]
+      - [360.0, 375.0]
+
+  urbannav_hk_harsh_mongkok:
+    split: test
+    geofence_role: held_out_test
+    license: MIT
+    commercial_clean: true
+    available_locally: false
+    location: "Mong Kok, Hong Kong"
+    bbox_deg:
+      lat_min: 22.3170
+      lat_max: 22.3230
+      lon_min: 114.1665
+      lon_max: 114.1725
+    notes: "Strictly held-out test geofence (~1.58-1.98 km from Medium-Urban-1); NEVER in train or cal."
+
+  urbannav_hk_deep_urban_second_half:
+    split: test
+    geofence_role: held_out_test
+    license: MIT
+    commercial_clean: true
+    available_locally: false
+    location: "Whampoa / Hung Hom Deep-Urban (2nd half), Hong Kong"
+    bbox_deg:
+      lat_min: 22.3045
+      lat_max: 22.3110
+      lon_min: 114.1865
+      lon_max: 114.1940
+    notes: "Strictly held-out MIT deep-urban test geofence (> 650 m east of Medium-Urban-1)."
+
+  urbanloco_hk:
+    split: test
+    geofence_role: held_out_test
+    license: CC-BY-NC-SA-4.0
+    commercial_clean: false
+    available_locally: false
+    location: "Kowloon Bay / Kwun Tong, Hong Kong"
+    bbox_deg:
+      lat_min: 22.3120
+      lat_max: 22.3260
+      lon_min: 114.2050
+      lon_max: 114.2250
+    notes: "Non-commercial research test geofence (> 2.5 km from Medium-Urban-1); excluded from MIT weights."

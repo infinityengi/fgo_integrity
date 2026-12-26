@@ -30,6 +30,10 @@ data/raw/*
 !data/raw/.gitkeep
 data/mcap/*
 !data/mcap/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+artifacts/models/*
+!artifacts/models/.gitkeep
 *.bag
 *.mcap
 *.obs

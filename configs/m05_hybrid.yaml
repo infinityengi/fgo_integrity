@@ -1,0 +1,109 @@
+schema_version: '1.0'
+model_name: uncert_ublox_mit
+license: Apache-2.0
+provenance: UrbanNav-HK Medium-Urban-1 (MIT) train split + M03 synthetic attacks (D8
+  clean)
+onnx_relpath: artifacts/models/uncert_ublox_mit.onnx
+input_is_raw_features: true
+activation: Relu
+layer_dims:
+- 10
+- 32
+- 16
+- 2
+cn0_p95_open_sky_dbhz: 42.0
+feature_names:
+- elevation_deg
+- sin_el
+- cn0_tilde_dbhz
+- pr_prior_innov_m
+- abs_pr_prior_innov_m
+- doppler_prior_innov_mps
+- abs_doppler_prior_innov_mps
+- lock_count
+- constellation_id
+- n_sats_epoch
+feature_mean:
+- 44.21877095911084
+- 0.6656233421242796
+- -10.46363960658411
+- 3.2749806740810303
+- 9.90845611196782
+- 0.04224948370487635
+- 0.6699236057435495
+- 35.91616980074402
+- 0.4055954746980584
+- 9.831880956020996
+feature_std:
+- 17.476081446301034
+- 0.21623799707091604
+- 7.479969708556221
+- 24.80986626315307
+- 22.979936028813608
+- 1.334219848964953
+- 1.1546124833522766
+- 23.70381445931635
+- 0.49100690993352064
+- 1.5723619284494654
+physical_floor:
+  sigma0: 1.0
+  a: 0.3
+  b: 0.3
+  min_el_deg: 5.0
+  sigma_max_m: 100.0
+  p_fault_min: 1.0e-05
+  p_fault_max: 0.01
+conformal:
+  frozen: true
+  dataset_key: urbannav_hk_medium
+  cal_window_t_rel_s:
+  - 10.0
+  - 130.0
+  scale_h: 1.3259012683804572
+  scale_v: 1.7745772875790287
+  alpha: 0.05
+  n_cal: 121
+  raw_quantile_h: 1.3259012683804572
+  raw_quantile_v: 1.7745772875790287
+  cal_h_coverage_raw: 0.8264462809917356
+  cal_v_coverage_raw: 0.5537190082644629
+  cal_h_coverage_scaled: 0.9586776859504132
+  cal_v_coverage_scaled: 0.9586776859504132
+  max_scale: 10.0
+training:
+  seed: 42
+  student_t_nu: 2.0
+  gn_weight: 0.05
+  n_iter: 250
+  converged: false
+  onnx_roundtrip_max_abs_err: 0.0
+  adversarial_clamp_passed: true
+  adversarial_n_samples: 100000
+  train:
+    n_obs: 19623
+    student_t_nll_model: 2.6198806097225247
+    student_t_nll_floor: 4.741661920815425
+    student_t_nll_improvement: 2.1217813110929007
+    gaussian_nll_model: 120.81214622377924
+    gaussian_nll_floor: 1400.2763693413062
+    med_sigma_clean_los_m: 1.7231936255590847
+    med_sigma_clean_nlos_m: 36.758423987485436
+    nlos_los_sigma_contrast: 21.331569152920515
+    mean_sigma_clean_m: 3.4559086631220515
+    mean_sigma_fault_m: 21.06650965914218
+    mean_pf_clean: 0.0020107719352460006
+    mean_pf_fault: 0.006055720028945994
+  val:
+    n_obs: 9748
+    student_t_nll_model: 3.226529856337245
+    student_t_nll_floor: 5.306585360248088
+    student_t_nll_improvement: 2.0800555039108435
+    gaussian_nll_model: 192.61995232860207
+    gaussian_nll_floor: 2108.732911491002
+    med_sigma_clean_los_m: 2.177244536584129
+    med_sigma_clean_nlos_m: 26.44780878332943
+    nlos_los_sigma_contrast: 12.14737634607792
+    mean_sigma_clean_m: 4.285094398016235
+    mean_sigma_fault_m: 15.4838884866631
+    mean_pf_clean: 0.002386552592835039
+    mean_pf_fault: 0.005199801910712935

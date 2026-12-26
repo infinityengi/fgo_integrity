@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "fgo_integrity/araim_monitor.hpp"
+#include "fgo_integrity/onnx_uncertainty.hpp"
 #include "fgo_integrity/types.hpp"
 
 namespace fgo {
@@ -18,7 +19,9 @@ namespace fgo {
 ///  - M0_l2:     Pure L2 Gaussian (baseline, no FDE / no robust kernel).
 ///  - M1_robust: Cauchy IRLS robust kernel on GNSS factors (never runs Woodbury).
 ///  - M2_araim:  Strictly pure L2 Gaussian + Woodbury SS-FDE + ARAIM PL + bias freeze.
-enum class FusionVariant { M0_l2, M1_robust, M2_araim };
+///  - M3_hybrid: Strictly pure L2 Gaussian + ONNX monotone-clamped sigma/p_fault
+///               + Woodbury SS-FDE + radial ARAIM PL + frozen conformal scale (I3, I5).
+enum class FusionVariant { M0_l2, M1_robust, M2_araim, M3_hybrid };
 
 /// Planned M02/M04 fixed-lag smoother interface (decoupled from ROS 2).
 ///
@@ -84,6 +87,8 @@ struct FusionConfig {
   int max_fde_exclusions{4};
   double fde_single_sat_z_thresh{4.0};
   AraimConfig araim{};
+  HybridModelConfig hybrid{};
+  bool enforce_pl_floor{true};  // Guarantee HPL_M3 >= HPL_floor, VPL_M3 >= VPL_floor (I3)
 
   // BatchFixedLagSmoother / Levenberg-Marquardt parameters
   int max_batch_iterations{12};
@@ -154,14 +159,20 @@ struct FusionEstimate {
   std::size_t num_doppler_factors{0};
   Eigen::MatrixXd pose_clock_cov;
 
-  // M2_araim integrity telemetry (SPEC.md §4)
+  // M2_araim / M3_hybrid integrity telemetry (SPEC.md §4–5)
   double hpl_m{0.0};
   double vpl_m{0.0};
+  double hpl_unscaled_m{0.0};
+  double vpl_unscaled_m{0.0};
+  double hpl_floor_m{0.0};
+  double vpl_floor_m{0.0};
   double pl_e_m{0.0};
   double pl_n_m{0.0};
   double pl_u_m{0.0};
   double chi2_stat{0.0};
   double max_ss_ratio{0.0};
+  double mean_sigma_pr_m{0.0};
+  double max_p_fault{0.0};
   bool alert{false};
   bool available{false};
   bool bias_frozen{false};
@@ -270,6 +281,7 @@ class BatchFixedLagFusionEngine final : public FixedLagFusionEngine {
   [[nodiscard]] Eigen::MatrixXd jointPoseClockCovariance() const override;
 
   [[nodiscard]] bool isGtsamEnabled() const noexcept;
+  [[nodiscard]] bool isHybridModelLoaded() const noexcept;
   [[nodiscard]] const FusionConfig& config() const noexcept;
   [[nodiscard]] std::uint64_t epochCount() const noexcept;
   [[nodiscard]] bool lastClockResetDetected() const noexcept;

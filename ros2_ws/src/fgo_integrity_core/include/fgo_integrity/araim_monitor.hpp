@@ -27,7 +27,10 @@ struct AraimConfig {
   double b_nom_m = 0.75;
   double al_h_m = 3.0;
   double al_v_m = 5.0;
-  double conformal_scale = 1.0;
+  double conformal_scale = 1.0;        // Uniform fallback scale (>= 1.0, I5)
+  double conformal_scale_h = 1.0;      // Frozen horizontal split-conformal scale (>= 1.0, I5)
+  double conformal_scale_v = 1.0;      // Frozen vertical split-conformal scale (>= 1.0, I5)
+  double conformal_scale_max = 100.0;  // Upper bound for conformal scale clamping
   double min_spd_eig = 1e-9;
   int max_bisect_iters = 80;
   double pl_max_m = 200.0;
@@ -51,6 +54,7 @@ struct AraimResult {
   double pl_n = 0.0;
   double pl_u = 0.0;
   double hpl_unscaled = 0.0;
+  double vpl_unscaled = 0.0;
   double p_nm = 0.0;
   double chi2_stat = 0.0;
   double max_ss_ratio = 0.0;
@@ -163,6 +167,7 @@ inline AraimResult computeAraimPl(
     res.pl_n = cfg.pl_max_m;
     res.pl_u = cfg.pl_max_m;
     res.hpl_unscaled = cfg.pl_max_m;
+    res.vpl_unscaled = cfg.pl_max_m;
     res.p_nm = 1.0;
     res.available = false;
     res.alarm = false;
@@ -360,19 +365,69 @@ inline AraimResult computeAraimPl(
   }
 
   const double hpl_raw = std::hypot(pl_axes[0], pl_axes[1]);
-  const double scale = clampConformalScale(cfg.conformal_scale);
+  const double vpl_raw = pl_axes[2];
+  // Effective conformal scales (I5: both s_h >= 1.0 and s_v >= 1.0).
+  // Preserves backward compatibility when only cfg.conformal_scale is set.
+  const double raw_h =
+      (cfg.conformal_scale_h == 1.0 && cfg.conformal_scale != 1.0) ? cfg.conformal_scale
+                                                                   : cfg.conformal_scale_h;
+  const double raw_v =
+      (cfg.conformal_scale_v == 1.0 && cfg.conformal_scale != 1.0) ? cfg.conformal_scale
+                                                                   : cfg.conformal_scale_v;
+  const double scale_h = clampConformalScale(raw_h, 1.0, cfg.conformal_scale_max);
+  const double scale_v = clampConformalScale(raw_v, 1.0, cfg.conformal_scale_max);
 
   res.hpl_unscaled = hpl_raw;
-  res.pl_e = pl_axes[0] * scale;
-  res.pl_n = pl_axes[1] * scale;
-  res.pl_u = pl_axes[2] * scale;
-  res.hpl = hpl_raw * scale;
+  res.vpl_unscaled = vpl_raw;
+  res.pl_e = pl_axes[0] * scale_h;
+  res.pl_n = pl_axes[1] * scale_h;
+  res.pl_u = vpl_raw * scale_v;
+  res.hpl = hpl_raw * scale_h;
   res.vpl = res.pl_u;
   res.p_nm = p_nm;
   res.max_ss_ratio = max_ratio;
   res.alarm = (max_ratio > 1.0);
   res.available = (res.hpl <= cfg.al_h_m && res.vpl <= cfg.al_v_m);
   return res;
+}
+
+/// Enforce monotone PL lower bound against the physical floor ARAIM solution (I3, I4, I5).
+///
+/// Guarantees HPL_M3 >= HPL_floor and VPL_M3 >= VPL_floor even under arbitrary
+/// heteroscedastic ML sigma inflation (where downweighting one satellite can reduce
+/// its single-mode T_k), while preserving radial HPL = hypot(PL_E, PL_N) and s_h, s_v >= 1.0.
+inline void enforceAraimPlFloor(AraimResult& hybrid_res, const AraimResult& floor_res,
+                                const AraimConfig& cfg) {
+  const double raw_h =
+      (cfg.conformal_scale_h == 1.0 && cfg.conformal_scale != 1.0) ? cfg.conformal_scale
+                                                                   : cfg.conformal_scale_h;
+  const double raw_v =
+      (cfg.conformal_scale_v == 1.0 && cfg.conformal_scale != 1.0) ? cfg.conformal_scale
+                                                                   : cfg.conformal_scale_v;
+  const double scale_h = clampConformalScale(raw_h, 1.0, cfg.conformal_scale_max);
+  const double scale_v = clampConformalScale(raw_v, 1.0, cfg.conformal_scale_max);
+
+  const double hyb_e_raw = hybrid_res.pl_e / scale_h;
+  const double hyb_n_raw = hybrid_res.pl_n / scale_h;
+  const double hyb_u_raw = hybrid_res.vpl_unscaled;
+
+  const double flr_e_raw = floor_res.pl_e;  // floor_res computed with scale=1.0
+  const double flr_n_raw = floor_res.pl_n;
+  const double flr_u_raw = floor_res.vpl_unscaled;
+
+  const double pl_e_raw = std::max(hyb_e_raw, flr_e_raw);
+  const double pl_n_raw = std::max(hyb_n_raw, flr_n_raw);
+  const double pl_u_raw = std::max(hyb_u_raw, flr_u_raw);
+  const double hpl_raw = std::max(std::hypot(pl_e_raw, pl_n_raw), floor_res.hpl_unscaled);
+
+  hybrid_res.hpl_unscaled = hpl_raw;
+  hybrid_res.vpl_unscaled = pl_u_raw;
+  hybrid_res.pl_e = pl_e_raw * scale_h;
+  hybrid_res.pl_n = pl_n_raw * scale_h;
+  hybrid_res.pl_u = pl_u_raw * scale_v;
+  hybrid_res.hpl = std::hypot(hybrid_res.pl_e, hybrid_res.pl_n);
+  hybrid_res.vpl = hybrid_res.pl_u;
+  hybrid_res.available = (hybrid_res.hpl <= cfg.al_h_m && hybrid_res.vpl <= cfg.al_v_m);
 }
 
 }  // namespace fgo

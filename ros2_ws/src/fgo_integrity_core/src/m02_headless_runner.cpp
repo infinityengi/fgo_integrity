@@ -9,8 +9,8 @@
 //   SAT_FRAME,tx|sagnac        (optional; default: tx)
 //   IMU,timestamp_s,ax_mps2,ay_mps2,az_mps2,gx_radps,gy_radps,gz_radps
 //   INIT,timestamp_s,e,n,u,ve,vn,vu,qx,qy,qz,qw
-//   OBS,timestamp_s,sys,prn,signal,pseudorange_m,range_rate_mps,sat_x_m,sat_y_m,sat_z_m,\
-//       sat_vx_mps,sat_vy_mps,sat_vz_mps,sat_clk_bias_m,sat_clk_drift_mps,\
+//   OBS,timestamp_s,sys,prn,signal,pseudorange_m,range_rate_mps,sat_x_m,sat_y_m,sat_z_m,
+//       sat_vx_mps,sat_vy_mps,sat_vz_mps,sat_clk_bias_m,sat_clk_drift_mps,
 //       iono_m,tropo_m,sigma_pr_m,sigma_rr_mps,cn0_dbhz,el_rad,az_rad,excluded
 //
 // JSONL trace schema (one JSON object per line, auto-detected by `.jsonl` or `{`):
@@ -65,6 +65,12 @@ struct CliArgs {
   double al_h_m{3.0};
   bool has_al_v{false};
   double al_v_m{5.0};
+  std::string hybrid_model_path;
+  std::string hybrid_config_path;
+  bool has_conformal_scale_h{false};
+  double conformal_scale_h{1.0};
+  bool has_conformal_scale_v{false};
+  double conformal_scale_v{1.0};
   double lag_window_s{10.0};
   int num_systems{2};
   bool use_imu{true};
@@ -93,8 +99,12 @@ void printUsage(const char* prog) {
   std::cout
       << "Usage: " << prog << " --trace <path.{csv,jsonl}> --out <traj.tum> [options]\n"
       << "Options:\n"
-      << "  --variant <name>         Fusion variant: m0_l2|m1_robust|m2_araim (default: m0_l2)\n"
+      << "  --variant <name>         Fusion variant: m0_l2|m1_robust|m2_araim|m3_hybrid (default: m0_l2)\n"
       << "  --out-jsonl <path>       Optional per-epoch integrity telemetry JSONL output\n"
+      << "  --hybrid-model <path>    ONNX model path for m3_hybrid (uncert_ublox_mit.onnx)\n"
+      << "  --hybrid-config <path>   YAML config path for m3_hybrid (configs/m05_hybrid.yaml)\n"
+      << "  --conformal-scale-h <v>  Frozen horizontal conformal scale s_h >= 1.0 (I5)\n"
+      << "  --conformal-scale-v <v>  Frozen vertical conformal scale s_v >= 1.0 (I5)\n"
       << "  --robust-k <double>      Cauchy kernel scale k for m1_robust (default: 2.0)\n"
       << "  --al-h <double>          Horizontal alert limit AL_H [m] (default: 3.0)\n"
       << "  --al-v <double>          Vertical alert limit AL_V [m] (default: 5.0)\n"
@@ -161,10 +171,27 @@ bool parseArgs(int argc, char** argv, CliArgs& args) {
         args.variant = fgo::FusionVariant::M1_robust;
       } else if (v == "m2_araim") {
         args.variant = fgo::FusionVariant::M2_araim;
+      } else if (v == "m3_hybrid") {
+        args.variant = fgo::FusionVariant::M3_hybrid;
       } else {
-        std::cerr << "Unknown --variant '" << v << "' (expected m0_l2|m1_robust|m2_araim)\n";
+        std::cerr << "Unknown --variant '" << v
+                  << "' (expected m0_l2|m1_robust|m2_araim|m3_hybrid)\n";
         return false;
       }
+    } else if (flag == "--hybrid-model") {
+      if (!needValue(args.hybrid_model_path)) return false;
+    } else if (flag == "--hybrid-config") {
+      if (!needValue(args.hybrid_config_path)) return false;
+    } else if (flag == "--conformal-scale-h") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.conformal_scale_h = std::stod(v);
+      args.has_conformal_scale_h = true;
+    } else if (flag == "--conformal-scale-v") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.conformal_scale_v = std::stod(v);
+      args.has_conformal_scale_v = true;
     } else if (flag == "--robust-k") {
       std::string v;
       if (!needValue(v)) return false;
@@ -628,6 +655,23 @@ int main(int argc, char** argv) {
   }
   if (args.has_al_h) cfg.araim.al_h_m = args.al_h_m;
   if (args.has_al_v) cfg.araim.al_v_m = args.al_v_m;
+  if (!args.hybrid_config_path.empty()) {
+    if (!fgo::loadHybridConfigYaml(args.hybrid_config_path, cfg.hybrid)) {
+      std::cerr << "Failed to load --hybrid-config: " << args.hybrid_config_path << "\n";
+      return 1;
+    }
+    cfg.araim.conformal_scale_h = cfg.hybrid.conformal_scale_h;
+    cfg.araim.conformal_scale_v = cfg.hybrid.conformal_scale_v;
+  }
+  if (!args.hybrid_model_path.empty()) {
+    cfg.hybrid.model_path = args.hybrid_model_path;
+  }
+  if (args.has_conformal_scale_h) {
+    cfg.araim.conformal_scale_h = args.conformal_scale_h;
+  }
+  if (args.has_conformal_scale_v) {
+    cfg.araim.conformal_scale_v = args.conformal_scale_v;
+  }
   cfg.lag_window_s = args.lag_window_s;
   cfg.num_systems = args.num_systems;
   cfg.use_imu = args.use_imu;
@@ -658,6 +702,11 @@ int main(int argc, char** argv) {
   }
 
   fgo::BatchFixedLagFusionEngine engine(cfg);
+  if (cfg.variant == fgo::FusionVariant::M3_hybrid && !cfg.hybrid.model_path.empty() &&
+      !engine.isHybridModelLoaded()) {
+    std::cerr << "Failed to load --hybrid-model ONNX file: " << cfg.hybrid.model_path << "\n";
+    return 1;
+  }
   std::ofstream tum_out(args.out_tum_path);
   if (!tum_out.is_open()) {
     std::cerr << "Failed to open TUM output file: " << args.out_tum_path << "\n";
@@ -734,11 +783,17 @@ int main(int argc, char** argv) {
                 << est.pos_enu_m.z() << "]"
                 << ",\"hpl_m\":" << est.hpl_m
                 << ",\"vpl_m\":" << est.vpl_m
+                << ",\"hpl_unscaled_m\":" << est.hpl_unscaled_m
+                << ",\"vpl_unscaled_m\":" << est.vpl_unscaled_m
+                << ",\"hpl_floor_m\":" << est.hpl_floor_m
+                << ",\"vpl_floor_m\":" << est.vpl_floor_m
                 << ",\"pl_e_m\":" << est.pl_e_m
                 << ",\"pl_n_m\":" << est.pl_n_m
                 << ",\"pl_u_m\":" << est.pl_u_m
                 << ",\"chi2_stat\":" << est.chi2_stat
                 << ",\"max_ss_ratio\":" << est.max_ss_ratio
+                << ",\"mean_sigma_pr_m\":" << est.mean_sigma_pr_m
+                << ",\"max_p_fault\":" << est.max_p_fault
                 << ",\"alert\":" << (est.alert ? "true" : "false")
                 << ",\"available\":" << (est.available ? "true" : "false")
                 << ",\"bias_frozen\":" << (est.bias_frozen ? "true" : "false")

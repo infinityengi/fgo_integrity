@@ -35,8 +35,8 @@ Status values: `todo`, `in-progress`, `mvp-done`, `verified`, `blocked-data`, `b
 | **M03.3** | Optional `KISS-ICP` SE(3) relative-pose factor + degeneracy gate | M02.3 | Keep `lidar.enabled: false`; never block M04–M06 | `todo` |
 | **M04.1** | `M1_robust` (Barron/Cauchy IRLS + epoch-local GNC) | M02.3 | Barron loss alone first; add GNC if needed | `mvp-done` |
 | **M04.2** | `M2_araim` C++ Woodbury monitor + FDE + bias freeze + `gtest` (`I2`) | M02.3 | Single-sat + constellation subsets before dual-sat pairs | `mvp-done` |
-| **M05.1** | Feature parquet exporter with anchor-sat GT clock estimation | M04.2 | Train on `UrbanNav-Medium` alone (`uncert_ublox_mit.onnx`) | `todo` |
-| **M05.2** | Prior-conditioned NLL model + ONNX Runtime C++ clamp (`I3`, `I5`) | M05.1 | Tabular MLP/LightGBM first before `PyPose` sequence model | `todo` |
+| **M05.1** | Feature parquet exporter with anchor-sat GT clock estimation | M04.2 | Train on `UrbanNav-Medium` alone (`uncert_ublox_mit.onnx`) | `mvp-done` |
+| **M05.2** | Prior-conditioned NLL model + ONNX Runtime C++ clamp (`I3`, `I5`) | M05.1 | Tabular MLP/LightGBM first before `PyPose` sequence model | `mvp-done` |
 | **M06.1** | Local 20-seed ablation matrix (`M0`–`M3`) + failure-mode plots | M03.2, M04.2 | Ship local matrix first; defer CLAIX 500-seed sweep | `todo` |
 | **M06.2** | Optional CLAIX Apptainer + Slurm 500-seed sweep for tail bounds | M06.1 | Only run when core pipeline is frozen | `todo` |
 | **M07.1** | Real-data Rerun `.rrd`, 6-page IEEE report, 10 slides, 75 s video | M06.1 | Keep synthetic demo labeled until real `.rrd` is generated | `todo` |

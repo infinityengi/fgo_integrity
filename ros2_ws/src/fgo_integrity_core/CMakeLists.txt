@@ -53,11 +53,15 @@ if(BUILD_TESTING)
   target_link_libraries(test_araim_m04 PRIVATE fgo_integrity_core GTest::gtest_main)
   add_test(NAME test_araim_m04 COMMAND test_araim_m04)
 
-  # Engine integration test needs the compiled BatchFixedLagFusionEngine (GTSAM build only).
+  # Engine integration tests need the compiled BatchFixedLagFusionEngine (GTSAM build only).
   if(FGO_WITH_GTSAM)
     add_executable(test_m04_engine tests/test_m04_engine.cpp)
     target_link_libraries(test_m04_engine PRIVATE fgo_integrity_core GTest::gtest_main)
     add_test(NAME test_m04_engine COMMAND test_m04_engine)
+
+    add_executable(test_m05_hybrid tests/test_m05_hybrid.cpp)
+    target_link_libraries(test_m05_hybrid PRIVATE fgo_integrity_core GTest::gtest_main)
+    add_test(NAME test_m05_hybrid COMMAND test_m05_hybrid)
   endif()
 
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_factors.cpp")
