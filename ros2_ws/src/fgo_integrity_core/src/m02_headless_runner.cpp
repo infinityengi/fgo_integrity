@@ -56,6 +56,15 @@ struct TraceData {
 struct CliArgs {
   std::string trace_path;
   std::string out_tum_path;
+  std::string out_jsonl_path;
+  std::string variant_name{"m0_l2"};
+  fgo::FusionVariant variant{fgo::FusionVariant::M0_l2};
+  bool has_robust_k{false};
+  double robust_k{2.0};
+  bool has_al_h{false};
+  double al_h_m{3.0};
+  bool has_al_v{false};
+  double al_v_m{5.0};
   double lag_window_s{10.0};
   int num_systems{2};
   bool use_imu{true};
@@ -84,6 +93,11 @@ void printUsage(const char* prog) {
   std::cout
       << "Usage: " << prog << " --trace <path.{csv,jsonl}> --out <traj.tum> [options]\n"
       << "Options:\n"
+      << "  --variant <name>         Fusion variant: m0_l2|m1_robust|m2_araim (default: m0_l2)\n"
+      << "  --out-jsonl <path>       Optional per-epoch integrity telemetry JSONL output\n"
+      << "  --robust-k <double>      Cauchy kernel scale k for m1_robust (default: 2.0)\n"
+      << "  --al-h <double>          Horizontal alert limit AL_H [m] (default: 3.0)\n"
+      << "  --al-v <double>          Vertical alert limit AL_V [m] (default: 5.0)\n"
       << "  --lag <sec>              BatchFixedLagSmoother lag window (default: 10.0)\n"
       << "  --num-sys <N>            Number of GNSS clock bias systems (default: 2)\n"
       << "  --use-imu <0|1>          Enable IMU preintegration factors (default: 1)\n"
@@ -133,6 +147,39 @@ bool parseArgs(int argc, char** argv, CliArgs& args) {
       if (!needValue(args.trace_path)) return false;
     } else if (flag == "--out") {
       if (!needValue(args.out_tum_path)) return false;
+    } else if (flag == "--out-jsonl") {
+      if (!needValue(args.out_jsonl_path)) return false;
+    } else if (flag == "--variant") {
+      std::string v;
+      if (!needValue(v)) return false;
+      std::transform(v.begin(), v.end(), v.begin(),
+                     [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      args.variant_name = v;
+      if (v == "m0_l2") {
+        args.variant = fgo::FusionVariant::M0_l2;
+      } else if (v == "m1_robust") {
+        args.variant = fgo::FusionVariant::M1_robust;
+      } else if (v == "m2_araim") {
+        args.variant = fgo::FusionVariant::M2_araim;
+      } else {
+        std::cerr << "Unknown --variant '" << v << "' (expected m0_l2|m1_robust|m2_araim)\n";
+        return false;
+      }
+    } else if (flag == "--robust-k") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.robust_k = std::stod(v);
+      args.has_robust_k = true;
+    } else if (flag == "--al-h") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.al_h_m = std::stod(v);
+      args.has_al_h = true;
+    } else if (flag == "--al-v") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.al_v_m = std::stod(v);
+      args.has_al_v = true;
     } else if (flag == "--lag") {
       std::string v;
       if (!needValue(v)) return false;
@@ -574,6 +621,13 @@ int main(int argc, char** argv) {
   }
 
   fgo::FusionConfig cfg;
+  cfg.variant = args.variant;
+  if (args.has_robust_k) {
+    cfg.robust_cauchy_k = args.robust_k;
+    cfg.robust_doppler_k = args.robust_k;
+  }
+  if (args.has_al_h) cfg.araim.al_h_m = args.al_h_m;
+  if (args.has_al_v) cfg.araim.al_v_m = args.al_v_m;
   cfg.lag_window_s = args.lag_window_s;
   cfg.num_systems = args.num_systems;
   cfg.use_imu = args.use_imu;
@@ -612,12 +666,30 @@ int main(int argc, char** argv) {
   tum_out << "# timestamp_s tx_enu_m ty_enu_m tz_enu_m qx qy qz qw\n";
   tum_out << std::fixed;
 
+  std::ofstream jsonl_out;
+  if (!args.out_jsonl_path.empty()) {
+    jsonl_out.open(args.out_jsonl_path);
+    if (!jsonl_out.is_open()) {
+      std::cerr << "Failed to open JSONL output file: " << args.out_jsonl_path << "\n";
+      return 1;
+    }
+    jsonl_out << std::fixed;
+  }
+
   const auto t_start = std::chrono::steady_clock::now();
   std::size_t imu_idx = 0;
   std::size_t written = 0;
   std::size_t total_pr = 0;
   std::size_t total_dop = 0;
   std::size_t engine_resets = 0;
+  std::size_t alert_epochs = 0;
+  std::size_t available_epochs = 0;
+  std::size_t bias_frozen_epochs = 0;
+  std::size_t total_fde_exclusions = 0;
+  std::vector<double> hpl_samples;
+  std::vector<double> vpl_samples;
+  hpl_samples.reserve(trace.epochs.size());
+  vpl_samples.reserve(trace.epochs.size());
   for (auto epoch : trace.epochs) {
     Eigen::Vector3d last_gyro = Eigen::Vector3d::Zero();
     bool has_gyro = false;
@@ -641,19 +713,80 @@ int main(int argc, char** argv) {
     if (est.clock_reset_detected) {
       ++engine_resets;
     }
+    if (est.alert) ++alert_epochs;
+    if (est.available) ++available_epochs;
+    if (est.bias_frozen) ++bias_frozen_epochs;
+    total_fde_exclusions += est.num_excluded_fde;
+    hpl_samples.push_back(est.hpl_m);
+    vpl_samples.push_back(est.vpl_m);
+
     const Eigen::Quaterniond q = est.quat_body_to_enu.normalized();
     tum_out << std::setprecision(6) << est.timestamp_s << ' ' << est.pos_enu_m.x() << ' '
             << est.pos_enu_m.y() << ' ' << est.pos_enu_m.z() << ' ' << std::setprecision(8)
             << q.x() << ' ' << q.y() << ' ' << q.z() << ' ' << q.w() << '\n';
+
+    if (jsonl_out.is_open()) {
+      jsonl_out << std::setprecision(6)
+                << "{\"t\":" << est.timestamp_s
+                << ",\"epoch\":" << est.epoch_index
+                << ",\"variant\":\"" << args.variant_name << "\""
+                << ",\"pos_enu\":[" << est.pos_enu_m.x() << "," << est.pos_enu_m.y() << ","
+                << est.pos_enu_m.z() << "]"
+                << ",\"hpl_m\":" << est.hpl_m
+                << ",\"vpl_m\":" << est.vpl_m
+                << ",\"pl_e_m\":" << est.pl_e_m
+                << ",\"pl_n_m\":" << est.pl_n_m
+                << ",\"pl_u_m\":" << est.pl_u_m
+                << ",\"chi2_stat\":" << est.chi2_stat
+                << ",\"max_ss_ratio\":" << est.max_ss_ratio
+                << ",\"alert\":" << (est.alert ? "true" : "false")
+                << ",\"available\":" << (est.available ? "true" : "false")
+                << ",\"bias_frozen\":" << (est.bias_frozen ? "true" : "false")
+                << ",\"num_excluded_fde\":" << est.num_excluded_fde
+                << ",\"num_pr\":" << est.num_pr_factors
+                << ",\"num_doppler\":" << est.num_doppler_factors
+                << ",\"clock_reset\":" << (est.clock_reset_detected ? "true" : "false")
+                << "}\n";
+    }
     ++written;
   }
   const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                               std::chrono::steady_clock::now() - t_start)
                               .count();
-  std::cout << "[m02_headless_runner] wrote " << written << " TUM poses to "
-            << args.out_tum_path << " (sat_pos_is_sagnac=" << cfg.sat_pos_is_sagnac
-            << " pr_factors=" << total_pr << " dop_factors=" << total_dop
-            << " engine_clock_resets=" << engine_resets << " elapsed_ms=" << elapsed_ms << ")\n";
+  auto computeStats = [](std::vector<double>& v, double& mean_out, double& p95_out) {
+    if (v.empty()) {
+      mean_out = 0.0;
+      p95_out = 0.0;
+      return;
+    }
+    double sum = 0.0;
+    for (double x : v) sum += x;
+    mean_out = sum / static_cast<double>(v.size());
+    std::sort(v.begin(), v.end());
+    const std::size_t idx95 = static_cast<std::size_t>(
+        std::min<double>(static_cast<double>(v.size() - 1),
+                         std::floor(0.95 * static_cast<double>(v.size() - 1))));
+    p95_out = v[idx95];
+  };
+  double mean_hpl = 0.0;
+  double p95_hpl = 0.0;
+  double mean_vpl = 0.0;
+  double p95_vpl = 0.0;
+  computeStats(hpl_samples, mean_hpl, p95_hpl);
+  computeStats(vpl_samples, mean_vpl, p95_vpl);
+
+  std::cout << "[m02_headless_runner] variant=" << args.variant_name << " wrote " << written
+            << " TUM poses to " << args.out_tum_path
+            << " (sat_pos_is_sagnac=" << cfg.sat_pos_is_sagnac << " pr_factors=" << total_pr
+            << " dop_factors=" << total_dop << " engine_clock_resets=" << engine_resets
+            << " elapsed_ms=" << elapsed_ms << ")\n";
+  std::cout << std::fixed << std::setprecision(3)
+            << "[m02_headless_runner] integrity: mean_hpl=" << mean_hpl
+            << "m p95_hpl=" << p95_hpl << "m mean_vpl=" << mean_vpl << "m p95_vpl=" << p95_vpl
+            << "m alert_epochs=" << alert_epochs << "/" << written
+            << " available_epochs=" << available_epochs << "/" << written
+            << " bias_frozen_epochs=" << bias_frozen_epochs << "/" << written
+            << " total_fde_exclusions=" << total_fde_exclusions << "\n";
   return 0;
 #else
   std::cout << "[m02_headless_runner] built without GTSAM (FGO_HAS_GTSAM=0); "

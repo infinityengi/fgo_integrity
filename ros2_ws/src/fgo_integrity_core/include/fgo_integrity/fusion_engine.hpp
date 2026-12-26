@@ -9,9 +9,16 @@
 #include <memory>
 #include <vector>
 
+#include "fgo_integrity/araim_monitor.hpp"
 #include "fgo_integrity/types.hpp"
 
 namespace fgo {
+
+/// Separated ablation ladder variants (SPEC.md §3 / D2).
+///  - M0_l2:     Pure L2 Gaussian (baseline, no FDE / no robust kernel).
+///  - M1_robust: Cauchy IRLS robust kernel on GNSS factors (never runs Woodbury).
+///  - M2_araim:  Strictly pure L2 Gaussian + Woodbury SS-FDE + ARAIM PL + bias freeze.
+enum class FusionVariant { M0_l2, M1_robust, M2_araim };
 
 /// Planned M02/M04 fixed-lag smoother interface (decoupled from ROS 2).
 ///
@@ -69,6 +76,14 @@ struct FusionConfig {
   double init_gyro_bias_sigma{0.02};
   double init_clock_bias_sigma_m{1.0e7};
   double init_clock_drift_sigma_mps{50.0};
+
+  // Separated ablation variant & robust / ARAIM settings (SPEC.md §3–4 / D2)
+  FusionVariant variant{FusionVariant::M0_l2};
+  double robust_cauchy_k{2.0};
+  double robust_doppler_k{2.0};
+  int max_fde_exclusions{4};
+  double fde_single_sat_z_thresh{4.0};
+  AraimConfig araim{};
 
   // BatchFixedLagSmoother / Levenberg-Marquardt parameters
   int max_batch_iterations{12};
@@ -138,6 +153,19 @@ struct FusionEstimate {
   std::size_t num_pr_factors{0};
   std::size_t num_doppler_factors{0};
   Eigen::MatrixXd pose_clock_cov;
+
+  // M2_araim integrity telemetry (SPEC.md §4)
+  double hpl_m{0.0};
+  double vpl_m{0.0};
+  double pl_e_m{0.0};
+  double pl_n_m{0.0};
+  double pl_u_m{0.0};
+  double chi2_stat{0.0};
+  double max_ss_ratio{0.0};
+  bool alert{false};
+  bool available{false};
+  bool bias_frozen{false};
+  std::size_t num_excluded_fde{0};
 };
 
 /// WGS-84 ENU -> ECEF rotation matrix at `origin_ecef_m` (Bowring approximation).

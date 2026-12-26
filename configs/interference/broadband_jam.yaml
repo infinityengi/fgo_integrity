@@ -1,0 +1,18 @@
+# Observable-level defensive integrity test scenario (M03.2)
+# Broadband jamming: sustained C/N0 degradation, elevated noise, and loss-of-lock dropouts.
+name: broadband_jam
+mode: broadband_jam
+calibration_source: parametric_v1
+reference: ""
+seed: 42
+t_start_s: 150.0
+t_end_s: 300.0
+target_mode: all
+target_sys: null
+target_prns: []
+target_count: 1
+params:
+  cn0_drop_db: 14.0
+  pr_noise_std_m: 8.0
+  rr_noise_std_mps: 0.4
+  cn0_loss_threshold_dbhz: 15.0

@@ -1,0 +1,17 @@
+# Observable-level defensive integrity test scenario (M03.2)
+# Gradual velocity-matched pseudorange/Doppler pull-off on highest-elevation satellite.
+name: gradual_pulloff
+mode: gradual_pulloff
+calibration_source: parametric_v1
+reference: ""
+seed: 42
+t_start_s: 150.0
+t_end_s: 350.0
+target_mode: highest_el_single_sat
+target_sys: null
+target_prns: []
+target_count: 1
+params:
+  ramp_rate_mps: 0.5
+  max_bias_m: 60.0
+  apply_doppler: true

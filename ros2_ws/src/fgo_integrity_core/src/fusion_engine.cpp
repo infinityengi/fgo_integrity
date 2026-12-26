@@ -24,6 +24,7 @@
 #include <gtsam/geometry/Rot3.h>
 #include <gtsam/inference/Key.h>
 #include <gtsam/inference/Symbol.h>
+#include <gtsam/linear/LossFunctions.h>
 #include <gtsam/linear/NoiseModel.h>
 #include <gtsam/navigation/ImuBias.h>
 #include <gtsam/navigation/ImuFactor.h>
@@ -387,9 +388,18 @@ FusionEstimate BatchFixedLagFusionEngine::addGnssEpoch(const GnssEpochInput& epo
   const Eigen::Vector3d omega_meas =
       epoch.has_gyro_sample ? epoch.gyro_body_radps : impl_->last_gyro_body;
 
-  // Insert strictly L2 Gaussian pseudorange and Doppler factors (M0_l2 baseline).
-  std::size_t n_pr = 0;
-  std::size_t n_dop = 0;
+  // Prepare candidate GNSS pseudorange & Doppler observation models for this epoch.
+  struct PreparedGnssObs {
+    PseudorangeModel pr_model;
+    double sigma_pr{2.0};
+    int sys_id{0};
+    bool has_doppler{false};
+    DopplerModel dop_model;
+    double sigma_rr{0.2};
+  };
+
+  std::vector<PreparedGnssObs> prepared;
+  prepared.reserve(epoch.obs.size());
   for (const auto& obs : epoch.obs) {
     if (obs.excluded || !std::isfinite(obs.pseudorange_m)) {
       continue;
@@ -404,41 +414,70 @@ FusionEstimate BatchFixedLagFusionEngine::addGnssEpoch(const GnssEpochInput& epo
             : sagnacRotate(obs.sat_pos_ecef_m,
                            (obs.sat_pos_ecef_m - p_ant_approx).norm() / kSpeedOfLight);
 
-    PseudorangeModel pr_model;
-    pr_model.origin_ecef_m = impl_->cfg.origin_ecef_m;
-    pr_model.R_enu_to_ecef = impl_->R_enu_to_ecef;
-    pr_model.lever_arm_body_m = impl_->cfg.lever_arm_body_m;
-    pr_model.sat_pos_sagnac_ecef_m = sat_pos_sagnac;
-    pr_model.measured_pr_m = obs.pseudorange_m;
-    pr_model.sat_clock_bias_m = obs.sat_clock_bias_m;
-    pr_model.iono_delay_m = obs.iono_m;
-    pr_model.tropo_delay_m = obs.tropo_m;
-    pr_model.sys_idx = sys_idx;
-    pr_model.clock_dim = clock_dim;
-
-    const double sigma_pr = std::max(obs.sigma_pr_m, 0.1);
-    const auto pr_noise = gtsam::noiseModel::Isotropic::Sigma(1, sigma_pr);
-    new_factors.emplace_shared<PseudorangeFactor>(x_k, c_k, pr_model, pr_noise);
-    ++n_pr;
+    PreparedGnssObs item;
+    item.pr_model.origin_ecef_m = impl_->cfg.origin_ecef_m;
+    item.pr_model.R_enu_to_ecef = impl_->R_enu_to_ecef;
+    item.pr_model.lever_arm_body_m = impl_->cfg.lever_arm_body_m;
+    item.pr_model.sat_pos_sagnac_ecef_m = sat_pos_sagnac;
+    item.pr_model.measured_pr_m = obs.pseudorange_m;
+    item.pr_model.sat_clock_bias_m = obs.sat_clock_bias_m;
+    item.pr_model.iono_delay_m = obs.iono_m;
+    item.pr_model.tropo_delay_m = obs.tropo_m;
+    item.pr_model.sys_idx = sys_idx;
+    item.pr_model.clock_dim = clock_dim;
+    item.sigma_pr = std::max(obs.sigma_pr_m, 0.1);
+    item.sys_id = static_cast<int>(sys_idx);
 
     if (impl_->cfg.use_doppler && obs.has_range_rate && std::isfinite(obs.range_rate_mps)) {
-      DopplerModel dop_model;
-      dop_model.origin_ecef_m = impl_->cfg.origin_ecef_m;
-      dop_model.R_enu_to_ecef = impl_->R_enu_to_ecef;
-      dop_model.lever_arm_body_m = impl_->cfg.lever_arm_body_m;
-      dop_model.sat_pos_sagnac_ecef_m = sat_pos_sagnac;
-      dop_model.sat_vel_ecef_mps = obs.sat_vel_ecef_mps;
-      dop_model.omega_meas_body_radps = omega_meas;
-      dop_model.measured_range_rate_mps = obs.range_rate_mps;
-      dop_model.sat_clock_drift_mps = obs.sat_clock_drift_mps;
-      dop_model.clock_dim = clock_dim;
-
-      const double sigma_rr = std::max(obs.sigma_rr_mps, 0.02);
-      const auto dop_noise = gtsam::noiseModel::Isotropic::Sigma(1, sigma_rr);
-      new_factors.emplace_shared<DopplerFactor>(x_k, v_k, b_k, c_k, dop_model, dop_noise);
-      ++n_dop;
+      item.has_doppler = true;
+      item.dop_model.origin_ecef_m = impl_->cfg.origin_ecef_m;
+      item.dop_model.R_enu_to_ecef = impl_->R_enu_to_ecef;
+      item.dop_model.lever_arm_body_m = impl_->cfg.lever_arm_body_m;
+      item.dop_model.sat_pos_sagnac_ecef_m = sat_pos_sagnac;
+      item.dop_model.sat_vel_ecef_mps = obs.sat_vel_ecef_mps;
+      item.dop_model.omega_meas_body_radps = omega_meas;
+      item.dop_model.measured_range_rate_mps = obs.range_rate_mps;
+      item.dop_model.sat_clock_drift_mps = obs.sat_clock_drift_mps;
+      item.dop_model.clock_dim = clock_dim;
+      item.sigma_rr = std::max(obs.sigma_rr_mps, 0.02);
     }
+    prepared.push_back(std::move(item));
   }
+
+  auto appendGnssFactors = [&](gtsam::NonlinearFactorGraph& graph,
+                               const std::vector<bool>& fde_excluded, bool use_robust,
+                               std::vector<std::size_t>& active_indices, std::size_t& out_pr,
+                               std::size_t& out_dop) {
+    active_indices.clear();
+    out_pr = 0;
+    out_dop = 0;
+    const double k_pr = std::max(impl_->cfg.robust_cauchy_k, 1.0e-3);
+    const double k_dop = std::max(impl_->cfg.robust_doppler_k, 1.0e-3);
+    for (std::size_t i = 0; i < prepared.size(); ++i) {
+      if (!fde_excluded.empty() && fde_excluded[i]) {
+        continue;
+      }
+      const auto& p = prepared[i];
+      gtsam::SharedNoiseModel pr_noise = gtsam::noiseModel::Isotropic::Sigma(1, p.sigma_pr);
+      if (use_robust) {
+        pr_noise = gtsam::noiseModel::Robust::Create(
+            gtsam::noiseModel::mEstimator::Cauchy::Create(k_pr), pr_noise);
+      }
+      graph.emplace_shared<PseudorangeFactor>(x_k, c_k, p.pr_model, pr_noise);
+      active_indices.push_back(i);
+      ++out_pr;
+
+      if (p.has_doppler) {
+        gtsam::SharedNoiseModel dop_noise = gtsam::noiseModel::Isotropic::Sigma(1, p.sigma_rr);
+        if (use_robust) {
+          dop_noise = gtsam::noiseModel::Robust::Create(
+              gtsam::noiseModel::mEstimator::Cauchy::Create(k_dop), dop_noise);
+        }
+        graph.emplace_shared<DopplerFactor>(x_k, v_k, b_k, c_k, p.dop_model, dop_noise);
+        ++out_dop;
+      }
+    }
+  };
 
   new_values.insert(x_k, init_pose);
   new_values.insert(v_k, init_vel);
@@ -450,27 +489,163 @@ FusionEstimate BatchFixedLagFusionEngine::addGnssEpoch(const GnssEpochInput& epo
     impl_->pending_imu.clear();
   }
 
-  impl_->smoother->update(new_factors, new_values, new_timestamps);
-  const gtsam::Values result = impl_->smoother->calculateEstimate();
+  std::size_t n_pr = 0;
+  std::size_t n_dop = 0;
+  std::size_t num_excluded_fde = 0;
+  AraimResult araim_res{};
+  bool epoch_alert = false;
 
-  impl_->last_pose = result.at<gtsam::Pose3>(x_k);
-  impl_->last_vel = result.at<gtsam::Vector3>(v_k);
-  impl_->last_bias = result.at<gtsam::imuBias::ConstantBias>(b_k);
-  impl_->last_clock = result.at<gtsam::Vector>(c_k);
-  if (!impl_->bias_frozen) {
-    impl_->last_clean_bias = impl_->last_bias;
-  }
+  if (impl_->cfg.variant == FusionVariant::M2_araim) {
+    // M2_araim (SPEC.md §3–4 / D2): STRICTLY pure L2 Gaussian inside GTSAM,
+    // iterative hard FDE exclusion on clean smoother snapshots, Woodbury SS-FDE,
+    // radial ARAIM PL, and STATE_ALERT IMU bias freeze (D3).
+    std::vector<bool> fde_excluded(prepared.size(), false);
+    const int max_exclusions = std::max(0, impl_->cfg.max_fde_exclusions);
+    std::unique_ptr<gtsam::BatchFixedLagSmoother> committed_smoother;
+    gtsam::Values committed_result;
+    Eigen::MatrixXd committed_cov = impl_->last_pose_clock_cov;
 
-  // Extract joint (Pose3, Clock) marginal covariance over the active 10 s batch window.
-  if (impl_->cfg.compute_marginal_covariance) {
-    try {
-      const gtsam::Marginals marginals(impl_->smoother->getFactors(), result);
-      const gtsam::KeyVector keys{x_k, c_k};
-      impl_->last_pose_clock_cov = marginals.jointMarginalCovariance(keys).fullMatrix();
-      impl_->last_pose_clock_cov =
-          0.5 * (impl_->last_pose_clock_cov + impl_->last_pose_clock_cov.transpose());
-    } catch (...) {
-      // Leave previous covariance intact if window is temporarily underdetermined.
+    for (int fde_iter = 0; fde_iter <= max_exclusions; ++fde_iter) {
+      gtsam::NonlinearFactorGraph trial_factors = new_factors;
+      std::vector<std::size_t> active_indices;
+      std::size_t trial_pr = 0;
+      std::size_t trial_dop = 0;
+      // NEVER attach noiseModel::Robust in M2_araim (D2 invariant).
+      appendGnssFactors(trial_factors, fde_excluded, /*use_robust=*/false, active_indices,
+                        trial_pr, trial_dop);
+
+      auto trial_smoother = std::make_unique<gtsam::BatchFixedLagSmoother>(*impl_->smoother);
+      trial_smoother->update(trial_factors, new_values, new_timestamps);
+      gtsam::Values trial_result = trial_smoother->calculateEstimate();
+
+      const gtsam::Pose3 pose_hat = trial_result.at<gtsam::Pose3>(x_k);
+      const gtsam::Vector clock_hat = trial_result.at<gtsam::Vector>(c_k);
+
+      Eigen::MatrixXd P0_joint = impl_->last_pose_clock_cov;
+      bool cov_ok = false;
+      try {
+        const gtsam::Marginals marginals(trial_smoother->getFactors(), trial_result);
+        const gtsam::KeyVector keys{x_k, c_k};
+        P0_joint = marginals.jointMarginalCovariance(keys).fullMatrix();
+        P0_joint = 0.5 * (P0_joint + P0_joint.transpose());
+        cov_ok = (P0_joint.rows() == 6 + clock_dim && P0_joint.cols() == 6 + clock_dim);
+      } catch (...) {
+        cov_ok = false;
+      }
+
+      const int m = static_cast<int>(active_indices.size());
+      const int state_dim = static_cast<int>(6 + clock_dim);
+      Eigen::MatrixXd H_all(m, state_dim);
+      Eigen::VectorXd sigmas(m);
+      Eigen::VectorXd residuals(m);
+      std::vector<int> sat_systems(static_cast<std::size_t>(m), 0);
+
+      double max_abs_z = 0.0;
+      int worst_z_idx = -1;
+      for (int r = 0; r < m; ++r) {
+        const auto& p = prepared[active_indices[static_cast<std::size_t>(r)]];
+        const auto pr_noise = gtsam::noiseModel::Isotropic::Sigma(1, p.sigma_pr);
+        PseudorangeFactor pr_fac(x_k, c_k, p.pr_model, pr_noise);
+        gtsam::Matrix H_pose;
+        gtsam::Matrix H_clock;
+        const gtsam::Vector err =
+            pr_fac.evaluateError(pose_hat, clock_hat, detail::bindOptionalMatrix(H_pose),
+                                 detail::bindOptionalMatrix(H_clock));
+        H_all.block(r, 0, 1, 6) = H_pose;
+        H_all.block(r, 6, 1, clock_dim) = H_clock;
+        sigmas(r) = p.sigma_pr;
+        residuals(r) = err(0);
+        sat_systems[static_cast<std::size_t>(r)] = p.sys_id;
+
+        const double abs_z = std::abs(residuals(r)) / std::max(sigmas(r), 1.0e-6);
+        if (abs_z > max_abs_z) {
+          max_abs_z = abs_z;
+          worst_z_idx = r;
+        }
+      }
+
+      if (cov_ok) {
+        araim_res = computeAraimPl(P0_joint, H_all, sigmas, residuals, pose_hat.rotation().matrix(),
+                                   sat_systems, Eigen::VectorXd(), impl_->cfg.araim);
+      } else {
+        araim_res = AraimResult{};
+        araim_res.hpl = impl_->cfg.araim.pl_max_m;
+        araim_res.vpl = impl_->cfg.araim.pl_max_m;
+        araim_res.pl_e = impl_->cfg.araim.pl_max_m;
+        araim_res.pl_n = impl_->cfg.araim.pl_max_m;
+        araim_res.pl_u = impl_->cfg.araim.pl_max_m;
+        araim_res.available = false;
+      }
+
+      committed_smoother = std::move(trial_smoother);
+      committed_result = std::move(trial_result);
+      if (cov_ok) {
+        committed_cov = std::move(P0_joint);
+      }
+      n_pr = trial_pr;
+      n_dop = trial_dop;
+
+      int exclude_active_idx = -1;
+      if (fde_iter < max_exclusions && m > 4) {
+        if (araim_res.alarm && araim_res.worst_obs_index >= 0 && araim_res.worst_obs_index < m) {
+          exclude_active_idx = araim_res.worst_obs_index;
+        } else if (max_abs_z > impl_->cfg.fde_single_sat_z_thresh && worst_z_idx >= 0) {
+          exclude_active_idx = worst_z_idx;
+        }
+      }
+
+      if (exclude_active_idx >= 0) {
+        fde_excluded[active_indices[static_cast<std::size_t>(exclude_active_idx)]] = true;
+        ++num_excluded_fde;
+        continue;
+      }
+      break;
+    }
+
+    impl_->smoother = std::move(committed_smoother);
+    impl_->last_pose = committed_result.at<gtsam::Pose3>(x_k);
+    impl_->last_vel = committed_result.at<gtsam::Vector3>(v_k);
+    impl_->last_bias = committed_result.at<gtsam::imuBias::ConstantBias>(b_k);
+    impl_->last_clock = committed_result.at<gtsam::Vector>(c_k);
+    impl_->last_pose_clock_cov = std::move(committed_cov);
+
+    // STATE_ALERT IMU bias freeze (SPEC.md §2.3 / D3):
+    // Freeze bias RW & attach anchor prior on alert/exclusion or HPL > AL_H;
+    // release once epoch is clean (!alarm && num_excluded_fde == 0 && hpl <= al_h).
+    epoch_alert = araim_res.alarm || (num_excluded_fde > 0) ||
+                  (araim_res.hpl > impl_->cfg.araim.al_h_m);
+    freezeBiasDuringAlert(epoch_alert);
+    if (!impl_->bias_frozen) {
+      impl_->last_clean_bias = impl_->last_bias;
+    }
+  } else {
+    // M0_l2 (pure L2 Gaussian) or M1_robust (Cauchy IRLS on GNSS; never runs Woodbury).
+    const bool use_robust = (impl_->cfg.variant == FusionVariant::M1_robust);
+    std::vector<std::size_t> active_indices;
+    appendGnssFactors(new_factors, {}, use_robust, active_indices, n_pr, n_dop);
+
+    impl_->smoother->update(new_factors, new_values, new_timestamps);
+    const gtsam::Values result = impl_->smoother->calculateEstimate();
+
+    impl_->last_pose = result.at<gtsam::Pose3>(x_k);
+    impl_->last_vel = result.at<gtsam::Vector3>(v_k);
+    impl_->last_bias = result.at<gtsam::imuBias::ConstantBias>(b_k);
+    impl_->last_clock = result.at<gtsam::Vector>(c_k);
+    if (!impl_->bias_frozen) {
+      impl_->last_clean_bias = impl_->last_bias;
+    }
+
+    // Extract joint (Pose3, Clock) marginal covariance over the active 10 s batch window.
+    if (impl_->cfg.compute_marginal_covariance) {
+      try {
+        const gtsam::Marginals marginals(impl_->smoother->getFactors(), result);
+        const gtsam::KeyVector keys{x_k, c_k};
+        impl_->last_pose_clock_cov = marginals.jointMarginalCovariance(keys).fullMatrix();
+        impl_->last_pose_clock_cov =
+            0.5 * (impl_->last_pose_clock_cov + impl_->last_pose_clock_cov.transpose());
+      } catch (...) {
+        // Leave previous covariance intact if window is temporarily underdetermined.
+      }
     }
   }
 
@@ -490,6 +665,17 @@ FusionEstimate BatchFixedLagFusionEngine::addGnssEpoch(const GnssEpochInput& epo
   est.num_pr_factors = n_pr;
   est.num_doppler_factors = n_dop;
   est.pose_clock_cov = impl_->last_pose_clock_cov;
+  est.hpl_m = araim_res.hpl;
+  est.vpl_m = araim_res.vpl;
+  est.pl_e_m = araim_res.pl_e;
+  est.pl_n_m = araim_res.pl_n;
+  est.pl_u_m = araim_res.pl_u;
+  est.chi2_stat = araim_res.chi2_stat;
+  est.max_ss_ratio = araim_res.max_ss_ratio;
+  est.alert = epoch_alert;
+  est.available = araim_res.available;
+  est.bias_frozen = impl_->bias_frozen;
+  est.num_excluded_fde = num_excluded_fde;
   return est;
 #endif
 }

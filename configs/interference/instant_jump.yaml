@@ -1,0 +1,15 @@
+# Observable-level defensive integrity test scenario (M03.2)
+# Instant pseudorange step fault on the highest-elevation tracked satellite.
+name: instant_jump
+mode: instant_jump
+calibration_source: parametric_v1
+reference: ""
+seed: 42
+t_start_s: 150.0
+t_end_s: 300.0
+target_mode: highest_el_single_sat
+target_sys: null
+target_prns: []
+target_count: 1
+params:
+  jump_m: 35.0
