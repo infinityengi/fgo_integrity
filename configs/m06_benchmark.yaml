@@ -1,0 +1,75 @@
+# M06.1 Local 20-Seed Benchmark Matrix & Mandatory Failure Modes
+# Clean-room Apache-2.0 benchmark configuration (no raw data committed, Invariant I6).
+version: 1
+name: m06_urbannav_hk_medium_20seed
+output_dir: runs/m06_bench
+
+inputs:
+  clean_trace: data/mcap/urbannav_hk_medium/m02_trace.csv
+  gt_tum: data/mcap/urbannav_hk_medium/gt_enu.tum
+  interference_dir: configs/interference
+  hybrid_config: configs/m05_hybrid.yaml
+  hybrid_model: artifacts/models/uncert_ublox_mit.onnx
+  runner_bin: ros2_ws/build/fgo_integrity_core/m02_headless_runner
+
+variants:
+  - m0_l2
+  - m1_robust
+  - m2_araim
+  - m3_hybrid
+
+eval:
+  max_dt_s: 0.05
+  val_window_s: [145.0, 360.0]
+  warm_up_s: 10.0
+  al_h_urban_m: 15.0
+  al_h_tight_m: 3.0
+  al_v_urban_m: 15.0
+  al_v_tight_m: 5.0
+
+# Tier 1: All 8 canonical interference YAMLs x 4 variants = 32 runs.
+tier1_scenarios:
+  - zero_attack
+  - broadband_jam
+  - swept_jam
+  - instant_jump
+  - gradual_pulloff
+  - clock_push
+  - jt25_broadband_ramp
+  - jt25_meaconing_pulloff
+
+# Tier 2: 20-seed Monte Carlo sweep (seeds 0..19) x 4 scenarios x 4 variants = 320 runs.
+tier2:
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  scenarios:
+    - name: broadband_jam
+      jitter_onset: false
+    - name: swept_jam
+      jitter_onset: false
+    - name: jt25_broadband_ramp
+      jitter_onset: false
+    - name: gradual_pulloff
+      # Deterministic seed-jittered onset inside out-of-sample val [145, 360] s:
+      # t_start_s = 150.0 + seed * 2.5  in [150.0, 197.5] s
+      # t_end_s   = t_start_s + 150.0   in [300.0, 347.5] s
+      jitter_onset: true
+      onset_base_s: 150.0
+      onset_step_s: 2.5
+      duration_s: 150.0
+
+# Tier 3: 3 Mandatory Failure Modes x 4 variants = 12 runs.
+tier3_failure_modes:
+  - fm_coordinated_slow_pulloff
+  - fm_persistent_gt_lag
+  - fm_starvation_lt5
+
+# I8 Repeatability Probes: 2 duplicate m3_hybrid executions checked byte-for-byte.
+repeatability_probes:
+  - tier: tier1
+    scenario: zero_attack
+    seed: 42
+    variant: m3_hybrid
+  - tier: tier2
+    scenario: broadband_jam
+    seed: 0
+    variant: m3_hybrid

@@ -1,0 +1,18 @@
+# Observable-level defensive integrity mandatory failure mode 3 (M06.1)
+# Satellite starvation (< 5 active satellites) keeping only the 3 highest-elevation
+# satellites for 80 s. Forces loss of snapshot FDE redundancy and IMU coasting.
+name: fm_starvation_lt5
+mode: sat_starvation
+calibration_source: parametric_failure_mode
+reference: "M06 Mandatory Failure Mode 3: satellite starvation (< 5 active satellites)"
+seed: 42
+t_start_s: 180.0
+t_end_s: 260.0
+target_mode: all
+target_sys: null
+target_prns: []
+target_count: 1
+params:
+  max_sats: 3
+  keep_strategy: highest_el
+  add_pr_noise_std_m: 0.0

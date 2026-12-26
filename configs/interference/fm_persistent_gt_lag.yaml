@@ -1,0 +1,18 @@
+# Observable-level defensive integrity mandatory failure mode 2 (M06.1)
+# Persistent single-satellite fault lasting 140 s (14x the 10 s fixed-lag
+# smoother window L). Tests sustained FDE exclusion and bias-anchor behavior.
+name: fm_persistent_gt_lag
+mode: gradual_pulloff
+calibration_source: parametric_failure_mode
+reference: "M06 Mandatory Failure Mode 2: persistent fault duration (140 s) > smoother lag L (10 s)"
+seed: 42
+t_start_s: 155.0
+t_end_s: 295.0
+target_mode: highest_el_single_sat
+target_sys: null
+target_prns: []
+target_count: 1
+params:
+  ramp_rate_mps: 0.25
+  max_bias_m: 35.0
+  apply_doppler: true

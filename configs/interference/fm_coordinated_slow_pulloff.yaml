@@ -1,0 +1,20 @@
+# Observable-level defensive integrity mandatory failure mode 1 (M06.1)
+# Coordinated slow common-mode pull-off with no LiDAR anchor / LiDAR degeneracy
+# (lidar.enabled: false). Demonstrates why multi-sat common-mode ramps can be
+# absorbed into the receiver clock state without a redundant non-GNSS anchor.
+name: fm_coordinated_slow_pulloff
+mode: clock_push
+calibration_source: parametric_failure_mode
+reference: "M06 Mandatory Failure Mode 1: coordinated slow pull-off + LiDAR degeneracy (no LiDAR anchor)"
+seed: 42
+t_start_s: 160.0
+t_end_s: 320.0
+target_mode: all
+target_sys: null
+target_prns: []
+target_count: 1
+params:
+  jump_m: 0.0
+  ramp_rate_mps: 0.35
+  max_bias_m: 45.0
+  apply_doppler: true

@@ -26,6 +26,7 @@ VALID_MODES: frozenset[str] = frozenset(
         "instant_jump",
         "gradual_pulloff",
         "clock_push",
+        "sat_starvation",
     }
 )
 
@@ -403,6 +404,63 @@ class InterferenceInjector:
             if not in_window:
                 for _fields, raw_line in epoch_lines:
                     out_fh.write(raw_line)
+                return
+
+            if self.config.mode == "sat_starvation":
+                max_sats = max(0, int(self.config.params.get("max_sats", 3)))
+                keep_strategy = str(self.config.params.get("keep_strategy", "highest_el"))
+                add_pr_noise_std_m = float(self.config.params.get("add_pr_noise_std_m", 0.0))
+
+                active_indices = [
+                    idx
+                    for idx, (fields, _raw) in enumerate(epoch_lines)
+                    if fields[22].strip() not in {"1", "true"}
+                ]
+                surviving_indices: set[int]
+                if len(active_indices) <= max_sats:
+                    surviving_indices = set(active_indices)
+                elif keep_strategy == "highest_el":
+                    ranked = sorted(
+                        active_indices,
+                        key=lambda idx: (
+                            -float(epoch_lines[idx][0][20]),
+                            int(epoch_lines[idx][0][2]),
+                            int(epoch_lines[idx][0][3]),
+                        ),
+                    )
+                    surviving_indices = set(ranked[:max_sats])
+                elif keep_strategy == "random":
+                    chosen = self._rng.choice(active_indices, size=max_sats, replace=False)
+                    surviving_indices = {int(x) for x in chosen}
+                else:
+                    msg = (
+                        f"Unsupported keep_strategy {keep_strategy!r} for sat_starvation; "
+                        "expected 'highest_el' or 'random'"
+                    )
+                    raise ValueError(msg)
+
+                active_set = set(active_indices)
+                for idx, (fields, raw_line) in enumerate(epoch_lines):
+                    line_ending = "\r\n" if raw_line.endswith("\r\n") else "\n"
+                    if idx in active_set and idx not in surviving_indices:
+                        new_fields = list(fields)
+                        new_fields[22] = "1"
+                        obs_modified += 1
+                        obs_dropped += 1
+                        all_targeted.add((int(fields[2]), int(fields[3])))
+                        out_fh.write(",".join(new_fields) + line_ending)
+                    elif idx in surviving_indices and add_pr_noise_std_m > 0.0:
+                        new_fields = list(fields)
+                        delta = float(self._rng.normal(0.0, add_pr_noise_std_m))
+                        pr_new = float(new_fields[5]) + delta
+                        new_fields[5] = f"{pr_new:.6f}"
+                        if delta != 0.0:
+                            obs_modified += 1
+                        if abs(delta) > max_abs_pr_bias_m:
+                            max_abs_pr_bias_m = abs(delta)
+                        out_fh.write(",".join(new_fields) + line_ending)
+                    else:
+                        out_fh.write(raw_line)
                 return
 
             rows_only = [fields for fields, _ in epoch_lines]
