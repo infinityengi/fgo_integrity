@@ -12,8 +12,8 @@
 
 **Integrity-aware GNSS/IMU/LiDAR factor-graph localization.** `fgo_integrity` is a clean-room, discrete-time fixed-lag factor-graph estimator (GTSAM 4.3.0 / ROS 2 Jazzy) equipped with **joint `(Pose3, Clock)` Woodbury Solution-Separation ARAIM Protection Levels**, FDE with IMU bias freeze, and a **monotone-clamped Student-t ONNX uncertainty & fault-prior aid** (`I3`, `I5`).
 
-> **Project status — `v1.0.0` + real-data OOD verification (`M03`, `M05`, `M06` `verified`; `M00`, `M04`, `M07` `mvp-done`; `M01`/`M02` `in-progress`).**  
-> Verified across **1,423 real-data runs** spanning `UrbanNav-HK Medium-Urban-1` (`M06.1` 366-job + `M06.2` 1,002-job / 500-seed), strictly held-out **Mong Kok** (`min=1,610.18 m`, `I6`) & **Whampoa** (`min=704.04 m`, `I6`, zero retraining), **live-RF FGI Jammertest 2025** (`1.4.6`/`3.1.3`/`2.2.5`, closing `D11`), cross-city zero-shot **Tokyo `Odaiba` & `Shinjuku`**, and **real Velodyne HDL-32E ICP** on `UrbanNav-HK-Data20190428`. Civil observable-level defensive research only; **not certified for safety-of-life navigation**.
+> **Project status — `v1.0.0` + real-data OOD verification (`M03`, `M05`, `M06` `verified`; `M00`, `M01`, `M04`, `M07` `mvp-done`; `M02` `in-progress`).**  
+> Verified across **1,423 real-data runs** spanning `UrbanNav-HK Medium-Urban-1` (`M06.1` 366-job + `M06.2` 1,002-job / 500-seed), strictly held-out **Mong Kok** (`min=1,610.18 m`, `I6`) & **Whampoa** (`min=704.04 m`, `I6`, zero retraining), **live-RF FGI Jammertest 2025** (`1.4.6`/`3.1.3`/`2.2.5`, closing `D11`), cross-city zero-shot **Tokyo `Odaiba` & `Shinjuku`**, **real Velodyne HDL-32E ICP** on `UrbanNav-HK-Data20190428`, and **clean-room `GVINS complex_environment.bag` streaming** (`17G` LZ4 → `22.6 MiB` `.mcap`, SPP `med_h=2.81 m`, `D18`). Civil observable-level defensive research only; **not certified for safety-of-life navigation**.
 
 ---
 
@@ -51,6 +51,8 @@
 - **Cross-city zero-shot `UrbanNav-TK Odaiba` (`--use-imu 0`, `1,242` epochs):** `M3_hybrid` achieves `8.78 m` H-RMSE (`2.99 m` med), **`99.4%` H-cov**, **`0` HMI₁₅** (vs `M2_araim` `13.86 m` / `91.9%` / `48` HMI₁₅).
 - **Gated LiDAR `SE(3)` factor (`M03.3`, real Velodyne HDL-32E `Data20190428`, `D17`):** `467/467` 10 Hz chained ICP scans (`r=0.997` forward, `0.261 m` med err, `0.13°` yaw err vs GT) cut `M3_hybrid` H-RMSE `32.83 → 10.65 m` (`V-RMSE 83.92 → 18.14 m`, `Av15 6.0% → 42.1%`, honest `HMI₁₅ 0 → 8`); injected `[150, 210] s` corridor slip (`λ_min=5.0`) is gated cleanly (`54/54` rej, `11.09 m` / `NLL_H 16.13` vs `52.34 m` / `NLL_H 219.9` ungated).
 - **Held-out Whampoa (`Deep-Urban-1`, `min=704.04 m`, `1,535` epochs, `I8` bit-exact) & Tokyo `Shinjuku` (`2,096` epochs, `D17`):** Whampoa clean `M3_hybrid` `7.90 m` / `91.4%` CovH / `49` HMI₁₅ (vs `M2` `482`); `jt25_broadband_ramp` **`95.0%` CovAtk / `6` HMI₁₅** (vs `M2` `336`, **56× fewer**). Shinjuku zero-shot: `12.71 m` (`3.28 m` med), **`97.9%` CovH**, **`0` HMI₁₅**.
+- **Real `GVINS complex_environment.bag` streaming (`M01`, `D18`, `I7`):** clean-room stdlib `ctypes` `liblz4` indexed reader converts `17G` LZ4 → `22.6 MiB` `gvins_complex.mcap` (`25 s`, `ros2 bag info -s mcap` PASS, `3,190` epochs, `61,159` IMU, `2,567` RTK-Fixed, SPP **`med_h=2.81 m`**).
+- **Offline GT-replay Online ACI drift diagnostic (`M05` stretch, `D19`, strictly offline — never deployed online):** [`docs/assets/m09_aci_drift_diagnostic.svg`](docs/assets/m09_aci_drift_diagnostic.svg) quantifies OOD canyon-severity scale drift with hard `I5` clamp (`s_t >= 1.0`, `0` violations), lifting held-out Mong Kok H-coverage `71.54% → 94.77%` (`med_s=1.440`) and Whampoa `91.40% → 94.92%` (`med_s=1.070`).
 
 ---
 
@@ -91,7 +93,7 @@ See [`docs/roadmap/STATUS.md`](docs/roadmap/STATUS.md) and [`docs/roadmap/EXECUT
 | ID | Milestone | Focus | Status |
 | :--- | :--- | :--- | :--- |
 | **M00** | Scaffold & Synthetic Engine | Spec, Woodbury/ARAIM Python engine, tests, visuals, CI & Pages | `mvp-done` |
-| **M01** | Wave-1 Data & SPP | `UrbanNav Medium-Urban-1` `.mcap` + CORS SPP `0.94 m` med (`GVINS` 22 GB deferred) | `in-progress` |
+| **M01** | Wave-1 Data & SPP | `gvins_complex.mcap` (`17G→22.6 MiB`, `med_h=2.81 m`, `D18`), `UrbanNav` & CORS SPP `0.94 m` | `mvp-done` |
 | **M02** | GTSAM TC Baseline (`M0_l2`) | C++20 core, `I1 < 1e-6`, `23.37 m` L2 (`D10`), `fgo_integrity_ros` lifecycle node | `in-progress` |
 | **M03** | Injector & Gated LiDAR | `InterferenceInjector`, empirical JT25 (`D16`), `M03.3` gated `SE(3)` LiDAR (`D15`) | `verified` |
 | **M04** | FDE & Woodbury ARAIM (`M1`/`M2`) | C++ Woodbury monitor (`I2 < 1e-9`), bias freeze, `M1` `7.11 m` / `M2` `16.59 m` | `mvp-done` |

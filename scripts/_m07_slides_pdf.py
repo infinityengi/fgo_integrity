@@ -47,7 +47,7 @@ def _slide_frame(fig: plt.Figure, idx: int, title: str, subtitle: str = "") -> N
     fig.text(
         0.04,
         0.03,
-        "fgo_integrity  •  Apache-2.0  •  UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui)  •  Mong Kok held out (I6)",
+        "fgo_integrity  •  Apache-2.0  •  5 Urban Routes (HK & Tokyo)  •  Live FGI JT25  •  Velodyne ICP  •  GVINS (D16–D18)",
         fontsize=9.0,
         color="#64748B",
     )
@@ -102,7 +102,7 @@ def build_slides_10p_pdf(data: M07DataBundle, out_pdf: Path) -> None:
         fig.text(
             0.07,
             0.34,
-            "Om Prakash Sahu  •  RWTH Aachen University\nClean-Room Apache-2.0  •  ROS 2 Jazzy + GTSAM 4.3.0  •  M00–M07 Showcase",
+            "Om Prakash Sahu  •  RWTH Aachen University\nClean-Room Apache-2.0  •  ROS 2 Jazzy + GTSAM 4.3.0  •  v1.0.0 + D16–D18 Showcase",
             fontsize=13.5,
             color="#94A3B8",
             linespacing=1.45,
@@ -110,8 +110,8 @@ def build_slides_10p_pdf(data: M07DataBundle, out_pdf: Path) -> None:
         fig.text(
             0.07,
             0.14,
-            "Civil defensive research only • Real UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui) • Mong Kok locked in test (I6)",
-            fontsize=10.5,
+            "Civil defensive research only • Real HK (TST, Mong Kok, Whampoa), Tokyo (Odaiba, Shinjuku), FGI JT25, Velodyne HDL-32E & GVINS",
+            fontsize=10.2,
             color="#56B4E9",
         )
         pdf.savefig(fig)
@@ -293,21 +293,21 @@ def build_slides_10p_pdf(data: M07DataBundle, out_pdf: Path) -> None:
         _slide_frame(
             fig,
             6,
-            "Real-Data Benchmark Setup (M06)",
-            "366-job deterministic headless sweep inside Docker fgo_integrity:dev (GTSAM 4.3.0)",
+            "Real-Data Benchmark & OOD Scope (M06–M09)",
+            "1,404 deterministic real runs across 5 urban routes, live FGI JT25, Velodyne ICP & GVINS",
         )
         _bullets(
             fig,
             0.06,
             0.74,
             [
-                "Dataset: UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui, 786 epochs, u-blox F9P + Xsens IMU, SPAN-CPT GT).",
-                "Split & Geofence (I6): cal [10,130]s / val [145,360]s (temporal holdout) / train [375,786]s; Mong Kok ≥700 m away.",
-                "Matrix: Tier 1 (8×4=32) + Tier 2 (4×20×4=320) + Tier 3 Failure Modes (3×4=12) + 2 I8 repeat probes = 366.",
-                "oneTBB Fix (D13): taskset -c core pinning cut load1 from 192 → 18.1 (failed=0, pure NumPy+SciPy stats).",
-                "Disclosure (D11): jt25_* profiles use parametric_escape_hatch pending raw SBF/RINEX download.",
+                "TST Medium-Urban-1: cal [10,130]s / val [145,360]s / train [375,786]s; frozen model & scales reused zero-shot.",
+                "M06.1 (366 jobs) + M06.2 500-seed local sweep (1,002 jobs, 786,000 M3 epochs, 50.1 min, taskset -c pinned).",
+                "Held-out HK (I6): Mong Kok (1,610.18 m, n=2,312) & Whampoa (704.04 m, n=1,535) — zero retraining.",
+                "Cross-city Tokyo (--use-imu 0): Odaiba (n=1,242) & Shinjuku (n=2,096); live FGI JT25 (Fairdata 095782a8).",
+                "D17/D18 sensors: real Velodyne HDL-32E 10 Hz ICP (467 scans) & GVINS complex_environment.bag (17G→22.6 MiB).",
             ],
-            fs=13.0,
+            fs=12.6,
             step=0.115,
         )
         pdf.savefig(fig)
@@ -356,11 +356,11 @@ def build_slides_10p_pdf(data: M07DataBundle, out_pdf: Path) -> None:
             0.70,
             [
                 "Clean zero_attack:\n  M3 5.92 m vs M1 7.11 m\n  M2 16.59 m vs M0 23.37 m",
-                "Tier 2 Attacked RMSE:\n  M3 6.32–6.87 m across all\n  4 scenarios (20 seeds each)",
-                "Zero HMI (AL_H=15 m) on\n  broadband, swept, jt25_bb*",
-                "Gradual pull-off delay:\n  14.4 s mean (3.8 HMI/run)",
+                "Tier 2 Attacked (20 seeds):\n  M3 6.32–6.87 m H-RMSE\n  0 HMI₁₅ on bb/swp/jt25_bb*",
+                "M06.2 500-seed bb_jam:\n  0 HMI₁₅ (393k ep, 50.1 m)\n  95% bound: 7.62e-6 raw",
+                "Gradual pull-off (500 seeds):\n  94.3% cov, 1,908 HMI₁₅\n  (5.04e-3 raw bound)",
             ],
-            fs=11.6,
+            fs=11.3,
             step=0.145,
         )
         pdf.savefig(fig)
@@ -424,27 +424,83 @@ def build_slides_10p_pdf(data: M07DataBundle, out_pdf: Path) -> None:
         pdf.savefig(fig)
         plt.close(fig)
 
-        # Slide 9: Mandatory Failure Modes & Honest Trade-offs
+        # Slide 9: Real-World OOD, Live JT25, Velodyne ICP & Failure Modes
         fig = plt.figure(figsize=SLIDE_SIZE)
         _slide_frame(
             fig,
             9,
-            "Mandatory Failure Modes & Honest Caveats",
-            "Transparently exposing where GNSS-only integrity monitoring hits physical limits",
+            "Real-World OOD, Live JT25, Velodyne ICP & Limits",
+            "D16–D18 closed D11/D12 zero-shot — keeping every honest negative finding visible",
+        )
+        fig.add_artist(
+            mpatches.FancyBboxPatch(
+                (0.045, 0.14),
+                0.45,
+                0.62,
+                transform=fig.transFigure,
+                boxstyle="round,pad=0.012",
+                facecolor="#F8FAFC",
+                edgecolor="#0072B2",
+                lw=1.6,
+            )
+        )
+        fig.text(
+            0.06,
+            0.735,
+            "D16–D18 Real-World Zero-Shot Highlights",
+            fontsize=12.8,
+            fontweight="bold",
+            color="#0072B2",
         )
         _bullets(
             fig,
             0.06,
-            0.74,
+            0.675,
             [
-                "FM1 — Coordinated slow pull-off (no LiDAR): common-mode ramp absorbed into clock bias (M3 5.92 m, 0 HMI).",
-                "FM2 — Persistent fault (140 s > 10 s lag): M3 12.73 m atk RMSE, 12 urban HMI (vs 244 in M2_araim).",
-                "FM3 — Starvation (< 5 sats, 80 s): M0 82.29 m, M3 32.22 m; switches to pl_max = 200 m sentinel (25 edge HMI).",
-                "Residual ROC AUC drops under σ inflation: M3 max_ss_ratio AUC = 0.470 vs M2 = 0.595 (fuse σ/HPL inflation!).",
-                "Tight AL_H = 3 m is infeasible for single-point urban F9P multipath (M3 honestly reports 0.0% availability).",
+                "Mong Kok (1.61 km): 19.28 m (7.94 med, NLL\n  3,460→42); jt25_bb HMI₁₅ 1,063→298 (3.6×).",
+                "Whampoa (704 m, n=1,535): clean 7.90 m\n  (91.4% cov); emp. jt25_bb 6 vs 336 HMI (56×).",
+                "Live FGI JT25 (no IMU): M3 0 HMI / 0% Av15;\n  M2 crashed on jam_146 (1,533 HMI rest).",
+                "Tokyo zero-shot: Odaiba 8.78 m / 99.4% /\n  0 HMI; Shinjuku 12.71 m / 97.9% / 0 HMI.",
+                "Velodyne HDL-32E ICP: H-RMSE 32.8→10.7 m,\n  Av15 6%→42%, 54/54 slip gated (11 vs 52 m).",
+                "GVINS bag (17G→22.6 MiB MCAP, I7): 3,190\n  L1/E1 ep, SPP med_h = 2.81 m (corridor).",
             ],
-            fs=12.8,
-            step=0.115,
+            fs=9.7,
+            step=0.090,
+        )
+        fig.add_artist(
+            mpatches.FancyBboxPatch(
+                (0.515, 0.14),
+                0.44,
+                0.62,
+                transform=fig.transFigure,
+                boxstyle="round,pad=0.012",
+                facecolor="#FFF7ED",
+                edgecolor="#D55E00",
+                lw=1.6,
+            )
+        )
+        fig.text(
+            0.53,
+            0.735,
+            "Failure Modes & Honest Caveats",
+            fontsize=12.8,
+            fontweight="bold",
+            color="#D55E00",
+        )
+        _bullets(
+            fig,
+            0.53,
+            0.675,
+            [
+                "FM1 common-mode ramp (no LiDAR): absorbed\n  in clock bias; Velodyne ICP cuts RMSE 3.1×.",
+                "FM2 persistent fault (140 s > lag): 12.73 m\n  atk RMSE, 12 HMI₁₅ (vs 244 in M2_araim).",
+                "FM3 starvation (< 5 sats): pl_max=200 m\n  sentinel; 25 transition edge HMI₁₅.",
+                "OOD exchangeability break: frozen TST scale\n  drops Mong Kok cov 96.7% → 71.5% (305 HMI).",
+                "Mong Kok pulloff 69.9 m RMSE (8.2 m med):\n  t_rel=887 s 1-sat spike (597.2 m).",
+                "Residual ROC AUC drops under σ inflation\n  (0.470 vs 0.595); LiDAR adds 8 uncal. HMI₁₅.",
+            ],
+            fs=9.7,
+            step=0.090,
         )
         pdf.savefig(fig)
         plt.close(fig)
@@ -454,21 +510,21 @@ def build_slides_10p_pdf(data: M07DataBundle, out_pdf: Path) -> None:
         _slide_frame(
             fig,
             10,
-            "Clean-Room Engineering & Next Steps",
-            "Fully reproducible Apache-2.0 portfolio ready for pre-public review & v1.0.0",
+            "Clean-Room Engineering & Summary",
+            "Apache-2.0 portfolio verified across 5 urban routes, live RF, real LiDAR & GVINS",
         )
         _bullets(
             fig,
             0.06,
             0.73,
             [
-                "All 364 evaluated runs pass I3=0, I4=0, I5=0, NaN=0; both I8 probes match SHA-256 bit-for-bit.",
-                "Strict Apache-2.0 audit (scripts/audit_licenses.py): zero GPL, evo, gnss_comm, GVINS, or gnssFGO code.",
-                "Deliverables built reproducibly: SVGs, replay GIF (<2 MB), 6-p report, 10-p slides, 75 s MP4, Rerun bundle.",
-                "Done: held-out Mong Kok & Whampoa (I6), live-RF FGI JT25, Tokyo Odaiba/Shinjuku, real Velodyne ICP (D16/D17).",
-                "Next: LiDAR-aware conformal re-calibration and GVINS sports_field open-sky check (M01.1).",
+                "1,404 real runs (M06.1 364 + M06.2 1,000 + M08 20 + M09 20): I3=I4=I5=NaN=0, I8 SHA-256 bit-exact.",
+                "Strict Apache-2.0 audit (scripts/audit_licenses.py, I7): zero GPL, gnss_comm, GVINS, evo, or gnssFGO.",
+                "Closed D16/D17: Mong Kok (1.61 km), Whampoa (704 m), live FGI JT25, Tokyo Odaiba/Shinjuku, Velodyne ICP.",
+                "Closed D18: real GVINS complex_environment.bag (17G→22.6 MiB MCAP, ros2 bag info PASS, SPP med 2.81 m).",
+                "Open follow-ups: LiDAR-aware conformal recalibration, fused σ/HPL detector, remaining GVINS bag (M01.1).",
             ],
-            fs=12.8,
+            fs=12.6,
             step=0.115,
         )
         fig.text(

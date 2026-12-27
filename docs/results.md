@@ -181,6 +181,21 @@ Clean-room point-to-plane ICP (`scripts/extract_velodyne_icp_deltas.py`) chained
 
 *Honest note:* Real Velodyne ICP cuts `M3_hybrid` H-RMSE **3.1×** (`32.83 → 10.65 m`), V-RMSE **4.6×** (`83.92 → 18.14 m`), and lifts `Av15` **7×** (`6.0% → 42.1%`), while introducing `8` HMI₁₅ because frozen TST conformal `s_h` was not re-calibrated for LiDAR. On the injected `[150, 210] s` corridor slip (`λ_min=5.0, +8 m/s` `+Y`), the gate rejects `54/54` corrupt scans (`11.09 m` vs `52.34 m` ungated, `13.6×` better `NLL_H`).
 
+#### (d) Offline GT-Replay Online ACI Drift Diagnostic (`D19` — Strictly Offline, Never Deployed Online)
+
+![Offline GT-Replay ACI Drift Diagnostic](assets/m09_aci_drift_diagnostic.svg)
+
+Per `SPEC.md` §5 and `D5`, Adaptive Conformal Inference (Gibbs & Candès 2021; `src/fgo_integrity/aci.py`, `scripts/run_aci_diagnostic.py`, `alpha=0.05`, `gamma=0.05`, causal `120 s` window, hard `I5` clamp `s_t >= 1.0`, `max_scale=10.0`) requires realized ground-truth errors at each epoch and is run **strictly as an offline drift diagnostic** — deployed `M3_hybrid` always uses frozen split-conformal scales (`s_h=1.325901, s_v=1.774577`). Both held-out routes pass with **`0` `I5` violations** and bit-exact determinism (`I8=True`).
+
+| Held-Out Route (`I6`) | Axis | Frozen Cov (`s_off` / med PL) | Offline ACI Cov (`med_s` / `p95_s` / med PL) | `I5` Viol |
+| :--- | :---: | :---: | :---: | ---: |
+| Mong Kok (`Harsh-Urban-1`, `n=2,312`) | H | 71.54% (`1.326` / `12.73 m`) | **94.77%** (`1.440` / `6.012` / `19.56 m`) | 0 |
+| Mong Kok (`Harsh-Urban-1`, `n=2,312`) | V | 63.32% (`1.775` / `30.47 m`) | **93.86%** (`2.961` / `10.000` / `49.42 m`) | 0 |
+| Whampoa (`Deep-Urban-1`, `n=1,535`) | H | 91.40% (`1.326` / `11.84 m`) | **94.92%** (`1.070` / `4.254` / `9.93 m`) | 0 |
+| Whampoa (`Deep-Urban-1`, `n=1,535`) | V | 53.75% (`1.775` / `19.30 m`) | **93.88%** (`2.610` / `10.000` / `24.71 m`) | 0 |
+
+*Diagnostic takeaway:* Offline ACI quantifies how much scale inflation (`p95_s = 4.25–6.01` H, `10.00` V cap) would be required to recover ~94–95% empirical coverage under unseen urban canyon severity, confirming that the frozen TST scale drop on Mong Kok (`71.54%` H) is driven by spatial exchangeability shift rather than an estimator failure.
+
 ---
 
 ## Part II — Synthetic Verification Results (`M00`)

@@ -18,7 +18,7 @@ Two `M*` naming schemes appear throughout the repo—keep them distinct:
 | Term | Meaning |
 | :--- | :--- |
 | **`I1`–`I8`** | Hard math, safety-clamp, leakage, license, and determinism invariants (never weakened; see [Specification](../design/spec.md)) |
-| **`D1`–`D12`** | Logged architectural decisions and pivots in [Decisions](../design/decisions.md) |
+| **`D1`–`D19`** | Logged architectural decisions and pivots in [Decisions](../design/decisions.md) |
 | **`MVP Gate`** | Minimum exit bar required to mark a milestone `mvp-done` and unblock the next stage |
 | **`Escape Hatch`** | Pre-approved fallback triggered after 2 failed attempts so work never stalls |
 | **`SPP`** | Single-Point Positioning sanity check on raw GNSS observations |
@@ -32,7 +32,7 @@ Two `M*` naming schemes appear throughout the repo—keep them distinct:
 
 ## Time Budget at a Glance
 
-- **Already complete:** `M00` (`mvp-done`).
+- **Current state:** `M03`, `M05`, `M06` `verified`; `M00`, `M01`, `M04`, `M07` `mvp-done`; `M02` `in-progress` (`D10` honest pure-L2 urban-canyon finding).
 - **First real end-to-end integrity milestone (`M01 + M02 + M04`):** **~12–20 focused days** (~2.5–4 weeks full-time) — gets `M0_l2`, `M1_robust`, and `M2_araim` running on real UrbanNav data before ML.
 - **Full MVP (`M01`–`M07`):** **~26–43 focused working days** (**~5–9 weeks full-time**, or **~10–16 weeks part-time** at ~15 hrs/week).
 - **Optional Stretch Add-ons (`M01`–`M07`):** **+19–31 extra days** (+3–6 weeks full-time) for LiDAR, 500-seed CLAIX, PyPose/GSDC, and video (excluding `M00`'s optional `+1–2 d` Rerun web preview). Strictly optional after MVP works.
@@ -48,26 +48,26 @@ Two `M*` naming schemes appear throughout the repo—keep them distinct:
 | Phase | ID | Milestone | Builds | MVP Effort | Stretch Add-on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1 — Foundation & Real Data** | **M00** | [Scaffold & Synthetic Engine](M00-scaffold-and-toy.md) | Repo, spec, Python Woodbury/ARAIM engine, synthetic visuals, CI/Pages | Done (~1–2 d equiv) | +1–2 d (Rerun web preview) | `mvp-done` |
-| **1 — Foundation & Real Data** | **M01** | [Wave-1 Data & SPP](M01-data-and-spp.md) | `GVINS sports_field` + `UrbanNav Medium-Urban-1` → `.mcap`, clock/yaw/SPP checks | 2–4 d | +2–3 d (Mong Kok, Deep-Urban, Tokyo) | `in-progress` |
+| **1 — Foundation & Real Data** | **M01** | [Wave-1 Data & SPP](M01-data-and-spp.md) | `GVINS complex_environment` (`D18`) + `UrbanNav Medium-Urban-1` → `.mcap`, clock/yaw/SPP checks | 2–4 d | +2–3 d (Mong Kok, Deep-Urban, Tokyo) | `mvp-done` |
 | **2 — Core C++, Attacks & Integrity** | **M02** | [GTSAM TC Baseline (`M0_l2`)](M02-gtsam-tc-baseline.md) | Docker (Ubuntu 24.04 + GTSAM 4.3), C++20 `fgo_integrity_core`, `I1` tests, runner → **`M0_l2`** | 5–8 d | +2–3 d (live ROS 2 Jazzy node) | `in-progress` |
-| **2 — Core C++, Attacks & Integrity** | **M03** | [Injector & Optional LiDAR](M03-injector-and-lidar.md) | FGI Jammertest 2025 profiles (`jt25_*.yaml`), bit-identical injector (`I8`), 5 attack YAMLs | 3–5 d (`lidar: false`) | +4–6 d (`KISS-ICP` LiDAR + degeneracy) | `mvp-done` |
+| **2 — Core C++, Attacks & Integrity** | **M03** | [Injector & Optional LiDAR](M03-injector-and-lidar.md) | Empirical FGI Jammertest 2025 profiles (`D16`), bit-identical injector (`I8`), gated `SE(3)` LiDAR (`D17`) | 3–5 d (`lidar: false`) | +4–6 d (real Velodyne ICP + degeneracy) | `verified` |
 | **2 — Core C++, Attacks & Integrity** | **M04** | [FDE & Woodbury ARAIM (`M1`/`M2`)](M04-fde-and-araim-pl.md) | Separate `M1_robust` (IRLS/GNC) + `M2_araim` (Woodbury `I2`, FDE, bias freeze, `I4`) → **`M1`**, **`M2`** | 5–8 d | +2–4 d (dual-sat pairs, window downdate) | `mvp-done` |
-| **3 — Hybrid ML Safety Aid** | **M05** | [Grey-Box ONNX & Conformal (`M3`)](M05-hybrid-onnx-and-conformal.md) | Geofenced parquet (`I6`), anchor-sat clock fit, `uncert_ublox_mit.onnx`, ORT clamps (`I3`/`I5`) → **`M3`** | 4–7 d (MLP/LightGBM) | +4–7 d (`PyPose` diff-GN, GSDC, ACI) | `mvp-done` |
-| **4 — Benchmarks, Report & Release** | **M06** | [Benchmarks & Optional CLAIX](M06-headless-bench-and-claix.md) | Local 20-seed ablation matrix (`M0`–`M3`), failure-mode plots, CIs & $n_{\text{eff}}$ | 3–5 d | +3–5 d (CLAIX Apptainer + 500-seed sweep) | `todo` |
-| **4 — Benchmarks, Report & Release** | **M07** | [Visuals, Report & Release](M07-visuals-report-and-release.md) | Real-data figures, Mong Kok GIF, 6-page IEEE report, 10 slides, cleanup, `v1.0.0` (`I7`) | 4–6 d | +2–3 d (embedded `.rrd`, 75 s MP4 reel) | `todo` |
+| **3 — Hybrid ML Safety Aid** | **M05** | [Grey-Box ONNX & Conformal (`M3`)](M05-hybrid-onnx-and-conformal.md) | Geofenced parquet (`I6`), anchor-sat clock fit, `uncert_ublox_mit.onnx`, ORT clamps (`I3`/`I5`) → **`M3`** | 4–7 d (MLP/LightGBM) | +4–7 d (`PyPose` diff-GN, GSDC, ACI) | `verified` |
+| **4 — Benchmarks, Report & Release** | **M06** | [Benchmarks & Optional CLAIX](M06-headless-bench-and-claix.md) | 20-seed + 500-seed local sweeps, OOD/live-RF/LiDAR suites (`D15`–`D17`), CIs & $n_{\text{eff}}$ | 3–5 d | +3–5 d (CLAIX Apptainer + 500-seed sweep) | `verified` |
+| **4 — Benchmarks, Report & Release** | **M07** | [Visuals, Report & Release](M07-visuals-report-and-release.md) | Real-data figures, TST replay GIF, 6-page IEEE report, 10 slides, cleanup, `v1.0.0` (`I7`) | 4–6 d | +2–3 d (embedded `.rrd`, 75 s MP4 reel) | `mvp-done` |
 
 ---
 
 ## Quick Progress Checklist
 
 - [x] **M00** — *MVP Gate:* Python Woodbury `< 1e-10` (`I2`), radial `HPL` (`I4`), clamps (`I3`/`I5`), smoke (`I8`), SVGs/GIF, CI & Pages live. *(Escape Hatch: none — complete.)*
-- [ ] **M01** — *MVP Gate:* Valid `.mcap` bags from [Dataset Registry](../research/datasets.md), clock-jump check, yaw `< 2°`, open-sky SPP `< 3 m`. *(`M01.2` `mvp-done`: `ros2 bag info` OK, yaw `1.13°`, clock-jump `2`, real open-sky `HKSL00HKG` CORS SPP `0.94 m` med / `1.60 m` RMSE. `M01.1` `blocked-data` for 22 GB `GVINS sports_field.bag`.)*
-- [ ] **M02** — *MVP Gate:* Docker builds, `gtest` Jacobians `< 1e-6` (`I1`), `M0_l2` HK-Medium ATE `< 5 m`. *(`M02.1`/`M02.2` `mvp-done`; real `M02.3` deterministic run PASS at `23.37 m` H-RMSE / `11.09 m` H-median — pure L2 urban multipath shortfall logged as `D10`, unblocking `M03`/`M04`.)*
-- [x] **M03** — *MVP Gate:* Zero-attack identity (`I8`), 5 attack YAMLs, `jt25_*.yaml` profiles extracted. *(`mvp-done`: 41/41 pytest, byte-identical SHA-256 on real `m02_trace.csv`, parametric escape hatch `D11` for `jt25_*.yaml`, `lidar.enabled: false`.)*
-- [x] **M04** — *MVP Gate:* C++ Woodbury `< 1e-9` (`I2`), pure L2 `M2_araim`, real-bag spoof detection & exclusion. *(`mvp-done`: 4/4 Docker `ctest`, real UrbanNav `M0_l2` `23.37 m` vs `M1_robust` `7.11 m` vs `M2_araim` `16.59 m`, pull-off/jump re-admission verified; nominal PL urban underbounding logged in `D11`.)*
-- [x] **M05** — *MVP Gate:* `>= 500 m` geofence (`I6`), `uncert_ublox_mit.onnx` ORT parity `< 1e-5`, clamp proof (`I3`/`I5`). *(`mvp-done`: 53/53 pytest, 5/5 Docker `ctest`, `I6` min `700.06 m`, opset-13 parity `3.21e-7`, `1e5` clamps PASS, real UrbanNav `M3_hybrid` `5.90 m` H-RMSE / `96.8%` full & `91.7%` `val` H-cov with frozen `s_h=1.326, s_v=1.775`, `D12`.)*
-- [ ] **M06** — *MVP Gate:* Local 20-seed ablation Parquet + mandatory failure-mode plots with honest CIs. *(Escape Hatch: ship local matrix; defer CLAIX 500-seed sweep.)*
-- [ ] **M07** — *MVP Gate:* Real Stanford/HPL figures, real Mong Kok GIF, report/slides, pre-public cleanup, `v1.0.0` (`I7`). *(Escape Hatch: keep synthetic demo labeled until real `.rrd` is ready.)*
+- [x] **M01** — *MVP Gate:* Valid `.mcap` bags from [Dataset Registry](../research/datasets.md), clock-jump check, yaw `< 2°`, open-sky SPP `< 3 m`. *(`mvp-done`: `M01.2` `verified` — `ros2 bag info -s mcap` PASS on `gvins_complex.mcap` (`22.6 MiB` from `17G` LZ4 `complex_environment.bag`, `3,190` epochs, `61,159` IMU, `2,567` RTK-Fixed, SPP `med_h=2.81 m`, `rmse_h=10.08 m`, clean-room `liblz4` streaming `I7`, `D18`), `f9p_splitter.mcap` (786) & `m8t_gc.mcap` (782, 2 clock jumps); yaw `1.13°` mean / `1.60°` p95 `< 2°`; `HKSL00HKG` CORS SPP `0.94 m` med / `1.60 m` RMSE. `M01.1` remains `in-progress` awaiting the remaining GVINS bag.)*
+- [ ] **M02** — *MVP Gate:* Docker builds, `gtest` Jacobians `< 1e-6` (`I1`), `M0_l2` HK-Medium ATE `< 5 m`. *(`in-progress`: `M02.1`/`M02.2` `mvp-done`, Docker `ctest` `6/6` core + `fgo_integrity_ros` `1/1` PASS; `M02.3` pure-L2 `M0_l2` honest `23.37 m` H-RMSE / `11.09 m` H-med — urban multipath shortfall logged as `D10`.)*
+- [x] **M03** — *MVP Gate:* Zero-attack identity (`I8`), 5 attack YAMLs, `jt25_*.yaml` profiles extracted. *(`verified`: byte-identical SHA-256 `7eda69c3...`; empirical FGI Jammertest 2025 profiles & live-RF replays `D16`; `M03.3` gated `SE(3)` LiDAR verified with simulated deltas and real Velodyne HDL-32E ICP on `Data20190428`, `467/467` scans, `r=0.997`, `32.83 → 10.65 m`, `54/54` degen rejected, `D17`.)*
+- [x] **M04** — *MVP Gate:* C++ Woodbury `< 1e-9` (`I2`), pure L2 `M2_araim`, real-bag spoof detection & exclusion. *(`mvp-done`: 6/6 Docker `ctest`, real UrbanNav `M0_l2` `23.37 m` vs `M1_robust` `7.11 m` vs `M2_araim` `16.59 m`, pull-off/jump re-admission `0.05 m` med; nominal PL urban underbounding logged in `D11`.)*
+- [x] **M05** — *MVP Gate:* `>= 500 m` geofence (`I6`), `uncert_ublox_mit.onnx` ORT parity `< 1e-5`, clamp proof (`I3`/`I5`). *(`verified`: `I6` min `1,610.18 m`, opset-13 parity `3.21e-7`, frozen `s_h=1.325901, s_v=1.774577`, TST clean `5.90 m` / `96.8%` H-cov `D12`; held-out Mong Kok `20/20` `7.94 m` med / `71.5%` OOD H-cov & Tokyo Odaiba zero-shot `8.78 m` / `99.4%` H-cov / `0` HMI₁₅ `D16`.)*
+- [x] **M06** — *MVP Gate:* Local 20-seed ablation Parquet + mandatory failure-mode plots with honest CIs. *(`verified`: `M06.1` 366-job sweep `D13` + `M06.2` local 500-seed sweep `1,002` jobs / `786,000` `M3_hybrid` epochs, `0` violations, `I8` bit-exact `D15` + `D16`/`D17` OOD, live-RF & real LiDAR suites.)*
+- [x] **M07** — *MVP Gate:* Real Stanford/HPL figures, real replay GIF, report/slides, pre-public cleanup, `v1.0.0` (`I7`). *(`mvp-done`: real TST hero GIF `< 2 MB`, `m07_error_hpl_delay.svg`, 6-p IEEE report, 10 slides, `75.0 s` MP4 reel, Rerun JSON bundle `D14`; `audit_licenses.py --check-public-ready` clean, `v1.0.0` tagged locally `D15`.)*
 
 ---
 

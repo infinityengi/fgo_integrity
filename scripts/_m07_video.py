@@ -133,19 +133,21 @@ def _act3_ablation_base(data: M07DataBundle) -> NDArray[np.uint8]:
     ax.legend(ncol=2, fontsize=9.5)
 
     stats = [
-        "Clean H-RMSE:  M3 5.92 m  (vs M1 7.11 m, M2 16.59 m, M0 23.37 m)",
-        "Clean CovH:  M3 96.7% / 0 HMI  (vs M2 4.2% / 219 HMI)",
-        "Pooled Attacked (n=62,880, IPS n_eff=5,951):",
-        "  M3_hybrid 97.66% H-cov  •  75 urban HMI (vs 19,923 M2)",
-        "Clean NLL_H:  1,943.00 → 10.38  (187× improvement)",
-        "Honest AL_H = 3 m:  M3 reports 0.0% avail (no false safety)",
+        "Clean H-RMSE: M3 5.92 m\n  (M1 7.11, M2 16.59, M0 23.37)",
+        "Clean CovH: M3 96.7% / 0 HMI\n  (vs M2 4.2% / 219 HMI)",
+        "20-seed Atk (n=62,880, n_eff=5,951):\n  97.66% cov • 75 vs 19,923 HMI",
+        "500-seed bb_jam (M06.2): 0 HMI₁₅\n  95% bound: 7.62e-6 raw",
+        "Mong Kok / Whampoa (OOD):\n  emp. JT25 HMI cut 3.6× / 56×",
+        "Tokyo zero-shot (--use-imu 0):\n  Odaiba 99.4% / Shinjuku 97.9% (0 HMI)",
     ]
     for i, line in enumerate(stats):
-        fig.text(0.62, 0.72 - i * 0.095, line, fontsize=11.8, color="#0F172A", va="top")
+        fig.text(
+            0.615, 0.77 - i * 0.105, line, fontsize=10.6, color="#0F172A", va="top", linespacing=1.3
+        )
     fig.text(
         0.05,
         0.06,
-        "Real UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui)  •  *jt25_bb* = parametric_escape_hatch (D11)",
+        "TST Medium-Urban-1 bars (M06.1; *D11 parametric)  •  D16–D17 OOD & empirical FGI JT25 verified zero-shot",
         fontsize=10.2,
         color="#475569",
     )
@@ -379,12 +381,12 @@ def build_demo_75s_mp4(data: M07DataBundle, out_mp4: Path, ffmpeg_bin: str) -> N
         # Act 1 (0-10 s, 150 frames): Title & Architecture
         act1 = _card_base(
             "fgo_integrity — 75 s Portfolio Demo Reel",
-            "Clean-Room Discrete Fixed-Lag GNSS/IMU Factor Graph + Woodbury ARAIM",
+            "Clean-Room Discrete Fixed-Lag GNSS/IMU Factor Graph + Woodbury ARAIM (v1.0.0 + D16–D18)",
             [
                 "Four strictly separated variants: M0_l2, M1_robust (IRLS), M2_araim, M3_hybrid (ONNX)",
                 "Joint (Pose3, Clock) Woodbury downdates (I2 < 1e-9) & radial HPL = hypot(PL_E, PL_N)",
                 "Monotone-clamped Student-t ONNX uncertainty + frozen split-conformal s ≥ 1.0 (I3, I5)",
-                "366-job real UrbanNav-HK Medium-Urban-1 benchmark — zero invariant violations (I8 exact)",
+                "1,404 real runs: 5 urban routes (HK/Tokyo), live FGI JT25, Velodyne ICP & GVINS (I8 exact)",
             ],
             footer="Om Prakash Sahu • RWTH Aachen University • Apache-2.0 • Civil defensive research only",
             dark=True,
@@ -405,31 +407,31 @@ def build_demo_75s_mp4(data: M07DataBundle, out_mp4: Path, ffmpeg_bin: str) -> N
         # Act 4 (54-66 s, 180 frames): Mandatory Failure Modes & Honest Caveats
         act4 = _card_base(
             "Act 4 — Mandatory Failure Modes & Honest Caveats",
-            "Transparent evaluation of physical limits where GNSS-only ARAIM breaks down",
+            "Transparent limits across simulated faults, OOD canyons, live RF & real LiDAR",
             [
-                "FM1 Coordinated slow pull-off (no LiDAR): absorbed into clock bias (M3 5.92 m, 0 HMI)",
-                "FM2 Persistent fault (140 s > 10 s lag): M3 12.73 m atk RMSE, 12 urban HMI (vs 244 M2)",
-                "FM3 Starvation (< 5 sats, 80 s): switches cleanly to pl_max = 200 m sentinel (25 edge HMI)",
-                "Honest ROC: sigma inflation lowers residual AUC (M3 0.470 vs M2 0.595) — fuse σ/HPL",
+                "FM1 slow ramp (no LiDAR): absorbed in clock; real Velodyne ICP cuts H-RMSE 3.1× (10.65 m)",
+                "FM2 persistent fault (140 s > lag): M3 12.73 m atk RMSE, 12 HMI₁₅ (20× fewer than M2)",
+                "FM3 starvation (< 5 sats): pl_max=200 m sentinel; M2 crashed on live JT25 jam_146",
+                "Honest caveats: Mong Kok 71.5% OOD cov; live JT25 0% avail; σ inflation AUC = 0.470",
             ],
-            footer="Mong Kok (Harsh-Urban-1) remains held out in test (I6) • jt25_* = parametric_escape_hatch (D11)",
+            footer="D16–D18 closed D11/D12 zero-shot  •  Real Velodyne adds 8 HMI₁₅ without LiDAR conformal recalibration",
             accent="#D55E00",
         )
         for _ in range(180):
             proc.stdin.write(_with_progress_bar(act4, frame_idx))
             frame_idx += 1
 
-        # Act 5 (66-75 s, 135 frames): Clean-room & Reproducibility
+        # Act 5 (66-75 s, 135 frames): Verified Real-World Suite & Reproducibility
         act5 = _card_base(
-            "Act 5 — Clean-Room Apache-2.0 & Reproducibility",
-            "All 364 evaluated runs pass I3=0, I4=0, I5=0, NaN=0 • Bit-identical I8 SHA-256",
+            "Act 5 — Verified Real-World Suite & Reproducibility",
+            "1,404 real runs (M06–M09): I3=I4=I5=NaN=0 • Bit-exact I8 SHA-256 • Apache-2.0 (I7)",
             [
-                "Zero GPL / evo / gnss_comm / GVINS / FAST-LIO2 / gnssFGO code (audit_licenses.py)",
-                "Full suite: 6-p IEEE report, 10-p slides, SVGs, GIF (<2 MB), Rerun JSON bundle, 75 s reel",
-                "Next: unlock Mong Kok, ingest raw FGI Jammertest 2025 SBF, optional KISS-ICP LiDAR",
+                "D16: Held-out Mong Kok (1.61 km, 19.3 m), live FGI JT25 (0 HMI), Tokyo Odaiba (99.4% cov)",
+                "D17: Whampoa (704 m, 56× fewer HMI), Shinjuku (97.9% cov), Velodyne 10 Hz ICP (54/54 gated)",
+                "D18: Real GVINS complex_environment.bag (17G→22.6 MiB MCAP, SPP med_h=2.81 m, liblz4)",
                 "github.com/infinityengi/fgo_integrity  •  infinityengi.github.io/fgo_integrity",
             ],
-            footer="Reproducible via scripts/build_m07_deliverables.py & configs/m06_benchmark.yaml",
+            footer="Next: LiDAR-aware conformal recalibration & fused σ/HPL detector  •  Reproducible via scripts/",
             accent="#0072B2",
             dark=True,
         )

@@ -27,6 +27,7 @@
 ![M09 Held-Out Whampoa, Tokyo Shinjuku, and Real Velodyne HDL-32E Verification](assets/m09_whampoa_shinjuku_lidar.svg)
 
 - **Real-world OOD, live-RF & real Velodyne verification (`D16`/`D17`, `M03`/`M05`/`M06` `verified`):** 5 urban routes across 2 cities (TST, held-out Mong Kok `min=1,610.18 m`, held-out Whampoa `min=704.04 m` **`6` vs `336` `jt25` HMI₁₅**, Tokyo Odaiba `99.4%` / `0` HMI₁₅, Tokyo Shinjuku `97.9%` / `0` HMI₁₅), live FGI Jammertest 2025 (`0` HMI for `M3`, `M2` crashed on `jam_146`), and **real Velodyne HDL-32E 10 Hz chained ICP** (`Data20190428`, `467/467` scans, `r=0.997`, `32.83 → 10.65 m` H-RMSE, `54/54` degen rejected vs `52.34 m` ungated).
+- **Real `GVINS` streaming (`M01` `mvp-done`, `D18`, `I7`):** clean-room `liblz4` indexed streaming converts `17G` `complex_environment.bag` → `22.6 MiB` `gvins_complex.mcap` (`ros2 bag info -s mcap` PASS, `3,190` epochs, `61,159` IMU, `2,567` RTK-Fixed, SPP **`med_h=2.81 m`**).
 
 ## System Architecture
 
@@ -40,7 +41,7 @@
 - [License Audit (`I6`/`I7`)](LICENSE_AUDIT.md) — Apache-2.0 clean-room verification & quarantined GPL boundary
 - [Getting Started](GETTING_STARTED.md) — host Python setup, tests, and Docker/CLAIX usage
 - [Technical Specification](design/spec.md) — corrected `Pose3` Jacobians, invariants `I1–I8`, ablation ladder
-- [Design Decisions (`D1–D17`)](design/decisions.md) — recorded pivots and escape-hatch activations
+- [Design Decisions (`D1–D19`)](design/decisions.md) — recorded pivots and escape-hatch activations
 - [Progressive Roadmap](roadmap/STATUS.md) — milestone status board (`M00–M07`)
 - [Reference Papers](research/literature.md) — foundational classics to 2026 (`arXiv:2610.32259`, `arXiv:2605.06100`)
 - [Dataset Registry](research/datasets.md) — 3-wave download plan and preprocessing rules

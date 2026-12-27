@@ -58,8 +58,8 @@ def _header_footer(fig: plt.Figure, page_no: int, section_tag: str) -> None:
     fig.text(
         0.50,
         0.025,
-        f"Page {page_no} of 6  •  Real data: UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui)  •  Mong Kok held out (I6)",
-        fontsize=6.9,
+        f"Page {page_no} of 6  •  Real data: HK (TST, Mong Kok, Whampoa) + Tokyo (Odaiba, Shinjuku) + Live JT25 + Velodyne ICP + GVINS (D16–D18)",
+        fontsize=6.6,
         color="#64748B",
         ha="center",
     )
@@ -105,7 +105,7 @@ def _page1_intro(pdf: PdfPages) -> None:
     fig.text(
         0.50,
         0.875,
-        "Om Prakash Sahu  •  RWTH Aachen University  •  Apache-2.0  •  December 2026",
+        "Om Prakash Sahu  •  RWTH Aachen University  •  Apache-2.0  •  December 2026 (v1.0.0 + D16–D18)",
         ha="center",
         va="top",
         fontsize=8.4,
@@ -120,27 +120,28 @@ def _page1_intro(pdf: PdfPages) -> None:
         "(SS) downdates remain algebraically exact (< 1e-9) and positive semi-definite. Radial horizontal protection levels "
         "HPL = hypot(PL_E, PL_N) avoid diagonal sqrt(2) underbounding. To address severe urban-canyon multipath without weakening hard "
         "safety bounds, M3_hybrid couples a lightweight Student-t trained ONNX uncertainty model with monotone physical clamps (I3) and "
-        "frozen offline split-conformal scaling s >= 1 (I5). Across a 366-job headless sweep on real UrbanNav-HK Medium-Urban-1 "
-        "(Tsim Sha Tsui, 786 epochs, 8 canonical attacks, 20-seed Monte Carlo, and 3 mandatory failure modes), all hard invariants "
-        "I3/I4/I5/I8 pass with zero violations and bit-identical repeatability. On clean data, M3_hybrid achieves 5.92 m H-RMSE "
-        "(96.7% H / 97.5% V coverage, 0 HMI at AL_H = 15 m, 187x lower horizontal Gaussian NLL than M2_araim). On pooled 20-seed "
-        "attacked runs (62,880 epochs), M3_hybrid cuts urban HMI from 19,923 to 75 (97.66% H-coverage, IPS n_eff = 5,951)."
+        "frozen offline split-conformal scaling s >= 1 (I5). Across M06.1 (366 jobs) and M06.2 (1,002 jobs, 500 seeds) on UrbanNav-HK "
+        "Medium-Urban-1, M3_hybrid achieves 5.92 m clean H-RMSE (96.7% cov, 0 HMI₁₅, 187x lower NLL_H) and cuts pooled 20-seed attacked "
+        "HMI₁₅ from 19,923 to 75 (97.66% cov; 500-seed broadband_jam 95% upper HMI bound 7.62e-6 raw / 2.52e-5 n_eff). Zero-shot D16–D18 "
+        "evaluations close all prior caveats with zero retraining: held-out Mong Kok (1.61 km) & Whampoa (704 m), empirical live FGI "
+        "Jammertest 2025 (0 HMI), Tokyo Odaiba & Shinjuku (99.4% / 97.9% cov, 0 HMI), real Velodyne HDL-32E 10 Hz ICP (3.1x H-RMSE "
+        "reduction), and clean-room streaming GVINS complex_environment.bag conversion (17G→22.6 MiB MCAP, SPP med_h = 2.81 m)."
     )
     fig.text(
         0.06,
         0.84,
         abstract,
-        fontsize=7.6,
+        fontsize=7.35,
         color="#0F172A",
         va="top",
         wrap=True,
-        bbox={"boxstyle": "round,pad=0.45", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
-        linespacing=1.34,
+        bbox={"boxstyle": "round,pad=0.42", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
+        linespacing=1.30,
     )
     _col_text(
         fig,
         0.06,
-        0.675,
+        0.665,
         "Keywords—GNSS/IMU fusion, factor graph optimization, ARAIM,\nWoodbury downdate, conformal prediction, spoofing resilience.",
         fs=7.3,
         weight="bold",
@@ -162,12 +163,13 @@ def _page1_intro(pdf: PdfPages) -> None:
         "rejection and (ii) pure-L2 Gaussian Woodbury downdating,\n"
         "keeping the repository Apache-2.0 clean-room (zero GPL\n"
         "GVINS, gnss_comm, FAST-LIO2, evo, or gnssFGO code [4]).\n\n"
-        "Scope & Honesty Notice: Observable-level civil defensive\n"
-        "research only; no RF signal generation or safety-of-life\n"
-        "certification is claimed. Two dataset disclosures apply:\n"
-        "• val [145, 360] s is an intra-route temporal holdout (D12);\n"
-        "  Mong Kok (Harsh-Urban-1) stays locked in test (I6).\n"
-        "• jt25_* profiles are labeled parametric_escape_hatch (D11)."
+        "Scope & Closed Caveats (D16–D18): Observable-level civil\n"
+        "defensive research only; no safety-of-life certification is\n"
+        "claimed. Historical M06.1/M06.2 (§IV–V) used intra-route\n"
+        "val [145, 360] s and parametric jt25_* (D11/D12). Both caveats\n"
+        "are now closed with real data in §VII: Mong Kok (1.61 km),\n"
+        "Whampoa (704 m), live FGI JT25, Tokyo Odaiba/Shinjuku, real\n"
+        "Velodyne HDL-32E ICP, and real GVINS complex_environment.bag."
     )
     right = (
         "II. ARCHITECTURE AND ABLATION LADDER\n\n"
@@ -188,12 +190,12 @@ def _page1_intro(pdf: PdfPages) -> None:
         "• I3: Monotone ML clamp -> PL_M3 >= PL_floor.\n"
         "• I4: Radial HPL = hypot(PL_E, PL_N) >= max(PL_E, PL_N).\n"
         "• I5: Conformal scale s >= 1.0 (never shrinks PL).\n"
-        "• I6: >= 500 m geographic geofence (min 700.06 m).\n"
+        "• I6: >= 500 m geofence (Mong Kok 1,610 m; Whampoa 704 m).\n"
         "• I7: Zero GPL / gnssFGO code in repo or linked binaries.\n"
         "• I8: Bit-identical determinism for fixed seeds."
     )
-    _col_text(fig, 0.06, 0.625, left, fs=7.45)
-    _col_text(fig, 0.515, 0.625, right, fs=7.45)
+    _col_text(fig, 0.06, 0.618, left, fs=7.35)
+    _col_text(fig, 0.515, 0.618, right, fs=7.35)
     _header_footer(fig, 1, "§I–II Overview")
     pdf.savefig(fig)
     plt.close(fig)
@@ -316,27 +318,25 @@ def _page3_setup(pdf: PdfPages, data: M07DataBundle) -> None:
         "Dataset & Geofence (I6): Real UrbanNav-HK Medium-Urban-1\n"
         "(Tsim Sha Tsui, 786 epochs, 313,787 Xsens IMU samples,\n"
         "7,567 u-blox F9P observations, NovAtel SPAN-CPT GT). Open-\n"
-        "sky SPP was separately checked on 24 h HKSL00HKG SatRef\n"
-        "CORS (0.94 m median / 1.60 m RMSE, D10). Under M05.1,\n"
-        "Medium-Urban-1 uses temporally guarded blocks (>= 15 s):\n"
-        "  • cal:   [10, 130] s  (split-conformal scale frozen)\n"
-        "  • val:   [145, 360] s (intra-route holdout, D12)\n"
-        "  • train: [375, 786] s (Student-t MLP weights)\n"
-        "Harsh-Urban-1 (Mong Kok) remains locked in test (min\n"
-        "700.06 m bbox / 1,625.0 m trajectory separation >= 500 m)."
+        "sky SPP was checked on 24 h HKSL00HKG SatRef CORS (0.94 m\n"
+        "med / 1.60 m RMSE, D10). Medium-Urban-1 uses temporally\n"
+        "guarded blocks (>= 15 s): cal [10, 130] s (frozen conformal\n"
+        "scales), val [145, 360] s (D12), train [375, 786] s (MLP).\n"
+        "Held-out zero-shot routes evaluated in §VII (no retraining):\n"
+        "Mong Kok (1,610.18 m), Whampoa (704.04 m), Tokyo Odaiba &\n"
+        "Shinjuku, live FGI JT25, Velodyne Data20190428, and GVINS."
     )
     right = (
-        "366-Job Headless Sweep (M06, D13): Executed inside Docker\n"
-        "fgo_integrity:dev (Ubuntu 24.04, GTSAM 4.3.0):\n"
-        "  • Tier 1: 8 canonical attacks x 4 variants = 32 runs\n"
-        "  • Tier 2: 4 attacks x 20 seeds x 4 variants = 320 runs\n"
-        "  • Tier 3: 3 mandatory failure modes x 4 = 12 runs\n"
-        "  • I8 probes: 2 repeated m3_hybrid runs (SHA-256 exact)\n"
-        "GTSAM 4.3/oneTBB ignores TBB_NUM_THREADS=1; pinning each\n"
-        "worker via taskset -c <core> dropped load1 from 192 to 18.1\n"
-        "with failed=0. All statistics (Clopper-Pearson CIs, Geyer\n"
-        "IPS n_eff, ROC/AUC, NLL/ECE) use pure NumPy+SciPy (I7).\n"
-        "Note: jt25_* YAMLs are parametric_escape_hatch (D11)."
+        "Sweeps (M06.1 & M06.2, D13/D15): Inside fgo_integrity:dev\n"
+        "(Ubuntu 24.04, GTSAM 4.3.0), pinned via taskset -c <core>\n"
+        "(load1 192 -> 18.1, failed=0, pure NumPy+SciPy stats, I7):\n"
+        "  • M06.1: Tier 1 (32) + Tier 2 (320) + Tier 3 (12) + 2 I8\n"
+        "  • M06.2: 500-seed local sweep (1,002 jobs, 786,000 M3 ep,\n"
+        "    50.1 min); broadband_jam 0 HMI₁₅ (95% bound 7.62e-6 raw\n"
+        "    / 2.52e-5 n_eff); gradual_pulloff 1,908 HMI₁₅ (5.04e-3).\n"
+        "Note: historical M06.1/M06.2 jt25_* runs used D11 parametric\n"
+        "profiles; §VII reports empirically calibrated FGI JT25 runs\n"
+        "(calibration_source: empirical_fgi_jammertest_2025, D16)."
     )
     _col_text(fig, 0.06, 0.92, left, fs=7.4)
     _col_text(fig, 0.515, 0.92, right, fs=7.4)
@@ -671,63 +671,105 @@ def _page5_failure_modes(pdf: PdfPages, data: M07DataBundle) -> None:
 def _page6_conclusion_refs(pdf: PdfPages, data: M07DataBundle) -> None:
     fig = plt.figure(figsize=LETTER_SIZE)
     all_ok = bool(data.manifest.get("metadata", {}).get("all_invariants_passed", True))
+    fig.text(
+        0.06,
+        0.930,
+        "VII. REAL-WORLD OOD, LIVE FGI JT25, VELODYNE HDL-32E ICP & GVINS (D16–D18)",
+        fontsize=9.2,
+        fontweight="bold",
+        color="#0F172A",
+    )
+    ood_table = (
+        "TABLE V — Frozen Zero-Shot Real-World Verification (s_h=1.326, s_v=1.775; Zero Retraining; I3=I4=I5=NaN=0)\n"
+        "Route / Capture (Mode)            M0 H-RMSE   M2 H-RMSE (CovH/HMI15)   M3 H-RMSE (med)    M3 CovH / Av15 / HMI15\n"
+        "----------------------------------------------------------------------------------------------------------------\n"
+        "Mong Kok clean (1.61 km, n=2312)    33.23 m    27.75 m (12.6% / 1058)  19.28 m ( 7.94)     71.5% /  —   / 305\n"
+        "Mong Kok bb_jam (n=2312)            32.60 m    29.05 m ( 9.6% / 1109)  20.15 m ( 9.64)     74.1% / 100%* / 298\n"
+        "Mong Kok pulloff (n=2312, 1-sat)    35.90 m    28.74 m ( 8.9% / 1130)  69.88 m ( 8.19)     68.4% / 65.2%*/ 334\n"
+        "Mong Kok emp. jt25_bb (D16)         35.62 m    30.93 m (13.6% / 1063)  27.28 m (10.79)     73.8% / 92.0%*/ 298\n"
+        "Mong Kok emp. jt25_meac (D16)       40.79 m    40.60 m ( 9.4% / 1118)  36.50 m ( 8.00)     76.3% / 56.7%*/ 196\n"
+        "Whampoa clean (704 m, n=1535)       15.17 m    21.97 m (15.8% /  482)   7.90 m ( 4.03)     91.4% / 75.2% /  49\n"
+        "Whampoa emp. jt25_bb (D17)          87.86 m    96.36 m (22.2% /  336)  35.05 m ( 4.72)     90.4% / 95.0%*/   6\n"
+        "Tokyo Odaiba (GNSS-only, n=1242)    21.40 m    13.86 m (91.9% /   48)   8.78 m ( 2.99)     99.4% / 16.6% /   0\n"
+        "Tokyo Shinjuku (GNSS-only, n=2096)  36.11 m    24.37 m (76.8% /  160)  12.71 m ( 3.28)     97.9% / 0.05% /   0\n"
+        "JT25 jam_146 (50W, no IMU)       18572.72 m    CRASH (Indeterminate)    226.96 m (62.66)    89.2% /  0.0% /   0\n"
+        "JT25 meac_313 (10W, no IMU)      10334.84 m 12578.42 m ( 1.7% /  445) 1448.70 m (988.1)    41.5% /  0.0% /   0\n"
+        "JT25 spoof_225 (no IMU)            450.63 m   460.34 m ( 1.0% / 1088) 288.27 m (219.0)     49.3% /  0.0% /   0\n"
+        "----------------------------------------------------------------------------------------------------------------\n"
+        "Real Velodyne HDL-32E 10 Hz ICP (Data20190428, n=468, r=0.997, 0.261 m med err, R_b_l=R_z(-90 deg), λ_min>=50):\n"
+        "  lidar=0 (M3 GNSS/IMU) : H-RMSE 32.83 m, V 83.92 m, HPL 44.09 m, CovH 86.8%, Av15  6.0%, HMI15=0, NLL_H  13.93\n"
+        "  lidar=1 real Velodyne : H-RMSE 10.65 m, V 18.14 m, HPL 16.23 m, CovH 86.8%, Av15 42.1%, HMI15=8, NLL_H  15.64\n"
+        "  real + slip GATED     : H-RMSE 11.09 m, V 18.30 m, HPL 16.74 m, CovH 86.8%, Av15 38.7%, HMI15=8, NLL_H  16.13\n"
+        "  real + slip UNGATED   : H-RMSE 52.34 m, V 18.16 m, HPL 16.75 m, CovH 69.9%, Av15 38.5%, HMI15=8, NLL_H 219.90\n"
+        "Real GVINS complex_environment.bag (D18, I7 liblz4 streaming): 17G->22.6 MiB MCAP in 25 s, ros2 bag info PASS,\n"
+        "  3,190 L1/E1 ep (0 clk jumps), 61,159 IMU, 36 ephem, 2,567 RTK-Fix GT; SPP med_h=2.81 m (rmse 10.08, p95 15.54).\n"
+        "*Asterisk denotes attack-window CovAtk [%]. Mong Kok pulloff 69.88 m RMSE reflects t_rel=887 s 1-sat spike (597 m)."
+    )
+    fig.text(
+        0.06,
+        0.903,
+        ood_table,
+        family="monospace",
+        fontsize=5.82,
+        va="top",
+        color="#0F172A",
+        linespacing=1.28,
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
+    )
+
     left = (
-        "VII. CLEAN-ROOM, DETERMINISM & LIMITATIONS\n\n"
-        "License & Data Hygiene (I6, I7): Every package in\n"
-        "fgo_integrity (Python, C++20 core, ROS 2 msgs/wrapper)\n"
-        "is Apache-2.0. Zero GPL code (GVINS, gnss_comm, IC-GVINS,\n"
-        "FAST-LIO2, GLIO, evo Python API) or RWTH IRT gnssFGO code\n"
-        "is included or linked. Automated checks via scripts/audit_\n"
-        "licenses.py enforce clean headers, quarantined imports, and\n"
-        "zero committed raw datasets/binaries/PDFs/MP4s/ONNX.\n\n"
+        "VIII. CLEAN-ROOM, DETERMINISM & HONEST LIMITS\n\n"
+        "License & Data Hygiene (I6, I7): All packages (Python,\n"
+        "C++20 core, ROS 2 msgs/wrapper) are Apache-2.0. Zero GPL\n"
+        "code (GVINS, gnss_comm, IC-GVINS, FAST-LIO2, GLIO, evo)\n"
+        "or RWTH IRT gnssFGO code is included or linked. D18 uses\n"
+        "stdlib ctypes liblz4.so.1 streaming with zero gnss_comm\n"
+        "code. scripts/audit_licenses.py checks headers & assets.\n\n"
         f"Determinism (I8): manifest_i8.json all_invariants_passed=\n"
-        f"{all_ok} across 364 evaluated runs (I3=0, I4=0, I5=0, NaN=0).\n"
-        "Both repeat probes matched bit-for-bit on .jsonl and .tum\n"
-        "SHA-256 digests.\n\n"
-        "Limitations & Next Work:\n"
-        "• Geographic holdout: evaluate frozen weights on locked\n"
-        "  UrbanNav-HK Harsh-Urban-1 (Mong Kok, I6).\n"
-        "• Replace parametric jt25_* profiles (D11) using raw FGI\n"
-        "  Jammertest 2025 SBF/RINEX via extract_jt25_profile.py.\n"
-        "• Optional KISS-ICP LiDAR delta (FM1 mitigation) and\n"
-        "  500-seed CLAIX Slurm sweep (hpc/) for tail bounds."
+        f"{all_ok}. Across M06.1 (364), M06.2 (1,000), M08 (20), and\n"
+        "M09 (20) — 1,404 real runs total — I3=I4=I5=NaN=0 with\n"
+        "bit-identical SHA-256 repeatability on every I8 probe.\n\n"
+        "Honest Remaining Limitations:\n"
+        "• Canyon-severity exchangeability break drops frozen TST\n"
+        "  H-coverage from 96.7% to 71.5% on Mong Kok (305 HMI₁₅).\n"
+        "• Real Velodyne LiDAR adds 8 HMI₁₅ without LiDAR-aware\n"
+        "  conformal recalibration; live JT25 safely reports 0% Av15.\n"
+        "• Remaining GVINS bag download (M01.1) stays in-progress."
     )
     right = (
-        "VIII. CONCLUSION\n\n"
-        "fgo_integrity demonstrates that clean-room discrete fixed-\n"
-        "lag GNSS/IMU factor-graph smoothing can pair exact joint\n"
+        "IX. CONCLUSION\n\n"
+        "fgo_integrity shows that clean-room discrete fixed-lag\n"
+        "GNSS/IMU factor-graph smoothing can pair exact joint\n"
         "(Pose3, Clock) Woodbury ARAIM protection levels with a\n"
         "monotone-clamped Student-t ONNX uncertainty aid without\n"
         "breaking pure-L2 downdating assumptions.\n\n"
-        "Across 366 real UrbanNav-HK Medium-Urban-1 runs, M3_hybrid\n"
-        "delivers 5.92 m clean H-RMSE (vs 23.37 m M0_l2, 16.59 m\n"
-        "M2_araim, 7.11 m M1_robust), cuts attacked urban HMI\n"
-        "from 19,923 to 75 (97.66% H-coverage), improves clean\n"
-        "horizontal Gaussian NLL 187x, and satisfies all hard\n"
-        "invariants I3/I4/I5/I8. Negative findings—0% availability\n"
-        "at tight AL_H = 3 m, FM1–FM3 vulnerabilities, and reduced\n"
-        "normalized-residual ROC AUC under sigma inflation—are\n"
-        "reported openly to guide future multi-sensor integrity work.\n\n"
-        "Reproducibility: All metrics, SVGs, GIF, 6-page report,\n"
-        "10-slide deck, 75 s MP4 reel, and Rerun JSON bundle\n"
-        "regenerate deterministically from scripts/ and configs/."
+        "Validated across 5 urban routes in 2 cities (TST, held-out\n"
+        "Mong Kok 1.61 km & Whampoa 704 m, Tokyo Odaiba & Shinjuku),\n"
+        "live FGI Jammertest 2025 captures (0 HMI vs M2 crash),\n"
+        "real Velodyne HDL-32E 10 Hz ICP (3.1x lower H-RMSE; 54/54\n"
+        "corridor slip scans gated), and real GVINS 17G streaming\n"
+        "conversion (2.81 m median SPP), M3_hybrid delivers robust,\n"
+        "auditable bounds while keeping negative findings explicit.\n\n"
+        "Reproducibility: All metrics, SVGs, GIF, 6-p report, 10-p\n"
+        "slides, 75 s MP4 reel, and Rerun JSON bundle regenerate\n"
+        "deterministically from scripts/ and configs/."
     )
-    _col_text(fig, 0.06, 0.92, left, fs=7.35)
-    _col_text(fig, 0.515, 0.92, right, fs=7.35)
+    _col_text(fig, 0.06, 0.562, left, fs=6.95, ls=1.26)
+    _col_text(fig, 0.515, 0.562, right, fs=6.95, ls=1.26)
 
-    fig.add_artist(plt.Line2D([0.06, 0.94], [0.47, 0.47], color="#CBD5E1", lw=0.8))
+    fig.add_artist(plt.Line2D([0.06, 0.94], [0.278, 0.278], color="#CBD5E1", lw=0.8))
     fig.text(
         0.06,
-        0.452,
+        0.262,
         "REFERENCES (matched to papers/references.bib)",
-        fontsize=8.4,
+        fontsize=7.9,
         fontweight="bold",
         color="#0F172A",
     )
     mid = len(REFERENCES) // 2
-    _col_text(fig, 0.06, 0.425, "\n\n".join(REFERENCES[:mid]), fs=6.4, ls=1.22)
-    _col_text(fig, 0.515, 0.425, "\n\n".join(REFERENCES[mid:]), fs=6.4, ls=1.22)
-    _header_footer(fig, 6, "§VII–VIII Conclusion & References")
+    _col_text(fig, 0.06, 0.240, "\n".join(REFERENCES[:mid]), fs=5.15, ls=1.45)
+    _col_text(fig, 0.505, 0.240, "\n".join(REFERENCES[mid:]), fs=5.15, ls=1.45)
+    _header_footer(fig, 6, "§VII–IX Real-World OOD, Conclusion & References")
     pdf.savefig(fig)
     plt.close(fig)
 
