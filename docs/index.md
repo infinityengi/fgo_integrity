@@ -22,6 +22,10 @@
 
 ![M06.2 Local 500-Seed Tail Bounds](assets/m06_tail_bounds_500seed.svg)
 
+![M08 Real-World OOD and Live FGI Jammertest 2025 Verification](assets/m08_ood_and_jt25_verified.svg)
+
+- **Real-world OOD & live-RF verification (`D16`, `M03`/`M05`/`M06` `verified`):** Held-out Mong Kok (`min=1,610.18 m` geofence `I6`, zero retraining, `I8` bit-exact) cuts clean H-med `22.61 → 7.94 m` & `jt25_broadband_ramp` HMI₁₅ `1,063 → 298` (honest OOD shift: `71.5%` clean H-cov); live FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, `--use-imu 0`) yields **`0` HMI** (`0.0%` avail) for `M3_hybrid` while `M2_araim` crashes on `jam_146`; zero-shot `UrbanNav-TK Odaiba` achieves `8.78 m` H-RMSE / **`99.4%` H-cov** / **`0` HMI₁₅**.
+
 ## System Architecture
 
 ![fgo_integrity system architecture diagram](assets/architecture.svg)
@@ -34,10 +38,10 @@
 - [License Audit (`I6`/`I7`)](LICENSE_AUDIT.md) — Apache-2.0 clean-room verification & quarantined GPL boundary
 - [Getting Started](GETTING_STARTED.md) — host Python setup, tests, and Docker/CLAIX usage
 - [Technical Specification](design/spec.md) — corrected `Pose3` Jacobians, invariants `I1–I8`, ablation ladder
-- [Design Decisions (`D1–D14`)](design/decisions.md) — recorded pivots and escape-hatch activations
+- [Design Decisions (`D1–D16`)](design/decisions.md) — recorded pivots and escape-hatch activations
 - [Progressive Roadmap](roadmap/STATUS.md) — milestone status board (`M00–M07`)
 - [Reference Papers](research/literature.md) — foundational classics to 2026 (`arXiv:2610.32259`, `arXiv:2605.06100`)
 - [Dataset Registry](research/datasets.md) — 3-wave download plan and preprocessing rules
 
 !!! warning "Scope & Honesty Notice"
-    Civil observable-level defensive research only; **not** certified for safety-of-life navigation. `val [145, 360] s` is an intra-route temporal holdout (`D12`), `jt25_*` profiles are `parametric_escape_hatch` (`D11`), `M3_hybrid` reports `0.0%` availability at tight `AL_H = 3 m`, and normalized-residual ROC `AUC` drops under σ-inflation (`0.470` vs `0.595`).
+    Civil observable-level defensive research only; **not** certified for safety-of-life navigation. `D11` (`jt25_*` empirical calibration) and `D12` (held-out Mong Kok `1,610.18 m` geofence `I6`) are closed in `D16`; remaining honest findings include OOD coverage drop in harsher unseen Mong Kok (`71.5%` clean vs `96.7%` TST), `0.0%` availability on live-RF JT25 attacks and tight `AL_H = 3 m`, `M2_araim` crash under 22→1 sat blackout (`jam_146`), and residual ROC `AUC` drop under σ-inflation (`0.470` vs `0.595`).

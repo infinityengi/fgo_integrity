@@ -30,13 +30,13 @@ Status values: `todo`, `in-progress`, `mvp-done`, `verified`, `blocked-data`, `b
 | **M02.1** | Build `fgo_integrity_core` in Docker (Ubuntu 24.04 + GTSAM 4.3.0) | M00.3 | Fall back to apt GTSAM or pin 4.2.x if 4.3.0 build fails | `mvp-done` |
 | **M02.2** | Pseudorange/Doppler/ImuFactor + `gtest` numerical Jacobians (`I1`) | M02.1 | Fix lever-arm rotation rate if `< 0.3 m` initially | `mvp-done` |
 | **M02.3** | Headless `.mcap` runner achieving `M0_l2` HK-Medium ATE `< 5 m` | M01.2, M02.2 | Use `BatchFixedLagSmoother` instead of `IncrementalFixedLagSmoother` | `in-progress` |
-| **M03.1** | Download FGI Jammertest 2025 + extract `jt25_*.yaml` profiles | owner | Start with parametric J/S & ramp YAML if SBF parsing is slow | `mvp-done` |
-| **M03.2** | Observable-level `InterferenceInjector` + zero-attack identity test | M02.3 | Test on `M0_l2` replay before coupling LiDAR | `mvp-done` |
-| **M03.3** | Optional `KISS-ICP` SE(3) relative-pose factor + degeneracy gate | M02.3 | Keep `lidar.enabled: false`; never block M04–M06 | `mvp-done` |
+| **M03.1** | Download FGI Jammertest 2025 + extract `jt25_*.yaml` profiles | owner | Start with parametric J/S & ramp YAML if SBF parsing is slow | `verified` |
+| **M03.2** | Observable-level `InterferenceInjector` + zero-attack identity test | M02.3 | Test on `M0_l2` replay before coupling LiDAR | `verified` |
+| **M03.3** | Optional `KISS-ICP` SE(3) relative-pose factor + degeneracy gate | M02.3 | Keep `lidar.enabled: false`; never block M04–M06 | `verified` |
 | **M04.1** | `M1_robust` (Barron/Cauchy IRLS + epoch-local GNC) | M02.3 | Barron loss alone first; add GNC if needed | `mvp-done` |
 | **M04.2** | `M2_araim` C++ Woodbury monitor + FDE + bias freeze + `gtest` (`I2`) | M02.3 | Single-sat + constellation subsets before dual-sat pairs | `mvp-done` |
-| **M05.1** | Feature parquet exporter with anchor-sat GT clock estimation | M04.2 | Train on `UrbanNav-Medium` alone (`uncert_ublox_mit.onnx`) | `mvp-done` |
-| **M05.2** | Prior-conditioned NLL model + ONNX Runtime C++ clamp (`I3`, `I5`) | M05.1 | Tabular MLP/LightGBM first before `PyPose` sequence model | `mvp-done` |
-| **M06.1** | Local 20-seed ablation matrix (`M0`–`M3`) + failure-mode plots | M03.2, M04.2 | Ship local matrix first; defer CLAIX 500-seed sweep | `mvp-done` |
-| **M06.2** | Optional CLAIX Apptainer + Slurm 500-seed sweep for tail bounds | M06.1 | Only run when core pipeline is frozen | `mvp-done` |
+| **M05.1** | Feature parquet exporter with anchor-sat GT clock estimation | M04.2 | Train on `UrbanNav-Medium` alone (`uncert_ublox_mit.onnx`) | `verified` |
+| **M05.2** | Prior-conditioned NLL model + ONNX Runtime C++ clamp (`I3`, `I5`) | M05.1 | Tabular MLP/LightGBM first before `PyPose` sequence model | `verified` |
+| **M06.1** | Local 20-seed ablation matrix (`M0`–`M3`) + failure-mode plots | M03.2, M04.2 | Ship local matrix first; defer CLAIX 500-seed sweep | `verified` |
+| **M06.2** | Optional CLAIX Apptainer + Slurm 500-seed sweep for tail bounds | M06.1 | Only run when core pipeline is frozen | `verified` |
 | **M07.1** | Real-data Rerun `.rrd`, 6-page IEEE report, 10 slides, 75 s video | M06.1 | Keep synthetic demo labeled until real `.rrd` is generated | `mvp-done` |

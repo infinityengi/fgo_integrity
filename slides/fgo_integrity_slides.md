@@ -11,7 +11,7 @@ size: 16:9
 
 **Om Prakash Sahu** · RWTH Aachen University · Apache-2.0 · ROS 2 Jazzy + GTSAM 4.3.0
 
-*Civil defensive research only · Real data: UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui) · Mong Kok held out (`I6`)*
+*Civil defensive research only · Real data: UrbanNav-HK (TST & Mong Kok `I6`) · FGI Jammertest 2025 · UrbanNav-TK Odaiba*
 
 ---
 
@@ -100,11 +100,12 @@ size: 16:9
 
 ---
 
-## 10. `v1.0.0` Clean-Room Verification & Next Steps
+## 10. Real-World OOD Verification (`D16`) & Release
 
-- **Verified Invariants:** `M06.1` (`364` runs) + `M06.2` local 500-seed sweep (`1,000` runs / `786,000` epochs) pass **`I3=0, I4=0, I5=0, NaN=0`**; all `I8` probes match SHA-256 bit-for-bit.
-- **500-Seed Tail Bounds (`M06.2`):** `broadband_jam` `0` HMI (`7.62e-6` raw / `2.52e-5` IPS `n_eff` 95% upper bound); `gradual_pulloff` `94.26%` cov (`1,908` HMI).
-- **Gated LiDAR (`M03.3`) & ROS 2 Node:** `λ_min < 50` rejects `61/61` corrupt epochs (`5.17 m`, `0` HMI vs `182.72 m` ungated); `fgo_integrity_ros` lifecycle node passes `colcon build` & `ctest`.
-- **Clean-Room Release (`v1.0.0`):** `scripts/audit_licenses.py --check-public-ready` passes (`0` `I6`/`I7` violations, `deep_research/` untracked). Next: unlock Mong Kok (`I6`), raw Jammertest SBF/RINEX, real `UrbanLoco-HK` LiDAR.
+- **500-Seed Tail Bounds (`M06.2`, `786k` epochs):** `broadband_jam` **`0` HMI** (`7.62e-6` raw / `2.52e-5` `n_eff` 95% bound); `gradual_pulloff` `94.26%` cov (`1,908` HMI). All `I3–I5=0`, `I8` bit-exact.
+- **Held-Out Mong Kok (`I6`, `min 1.61 km`, zero retraining):** Clean H-med `22.61 → 7.94 m`; `jt25_broadband_ramp` HMI₁₅ **`1,063 → 298`** (`3.6×`). Honest OOD shift: `71.5%` clean cov (`305` HMI₁₅).
+- **Real FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, live RF):** `M3_hybrid` **`0` HMI** (`0.0%` avail); `M2_araim` crashes on `1.4.6` (`22→1` sat) & emits `445`/`1,088` HMI.
+- **Tokyo Odaiba Zero-Shot (`--use-imu 0`):** `M3` `8.78 m` H-RMSE, **`99.4%` H-cov**, **`0` HMI₁₅** (vs `M2` `13.86 m` / `48` HMI).
+- **Release (`v1.0.0`, Apache-2.0):** `M03`/`M05`/`M06` **`verified`**; `M03.3` gated LiDAR (`λ_min<50`) + `fgo_integrity_ros` tested; `audit_licenses.py --check-public-ready` PASS (`0` `I6`/`I7`).
 
 **`github.com/infinityengi/fgo_integrity` · `infinityengi.github.io/fgo_integrity`**

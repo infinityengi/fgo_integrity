@@ -134,7 +134,7 @@ def test_all_repo_configs_parse_and_perturb(tmp_path: Path, yaml_name: str) -> N
     if cfg.mode in {"broadband_jam", "swept_jam"}:
         assert summary.obs_dropped > 0
     if yaml_name.startswith("jt25_"):
-        assert cfg.calibration_source == "parametric_escape_hatch"
+        assert cfg.calibration_source == "empirical_fgi_jammertest_2025"
         assert "etsin.fairdata.fi" in cfg.reference
     if yaml_name.startswith("fm_"):
         assert cfg.calibration_source == "parametric_failure_mode"

@@ -6,16 +6,15 @@ geofence_buffer_m: 500.0
 license_partition: mit_apache_clean
 
 honest_reporting_note: >-
-  Under the M05.1 escape hatch (docs/roadmap/EXECUTION_PLAN.md), only
   UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui loop, ~450 m x 650 m driven twice)
-  is currently downloaded locally. Accordingly, train, cal, and val are
-  temporally contiguous intra-route holdout blocks separated by >= 15 s guard
-  intervals (exceeding the 10 s BatchFixedLagSmoother window), with val
-  ([145, 360] s) completely isolating the M03 [150, 350] s attack benchmark
-  windows from both train ([375, 786] s) and cal ([10, 130] s). True
-  geographic out-of-distribution generalization requires the strictly held-out
-  test geofences below (>= 500 m separation from Medium-Urban-1; Mong Kok at
-  ~1,976 m minimum distance).
+  uses temporally contiguous intra-route train/cal/val blocks separated by
+  >= 15 s guard intervals (exceeding the 10 s BatchFixedLagSmoother window),
+  with val ([145, 360] s) isolating M03 [150, 350] s attack windows from both
+  train ([375, 786] s) and cal ([10, 130] s). True geographic out-of-distribution
+  evaluation is now verified on strictly held-out UrbanNav-HK Harsh-Urban-1
+  (Mong Kok, min trajectory separation 1,610.18 m >= 500 m, zero retraining,
+  frozen ONNX + frozen split-conformal s_h/s_v) and cross-city zero-shot on
+  UrbanNav-TK Odaiba (GNSS-only). See D16 in docs/design/decisions.md.
 
 datasets:
   urbannav_hk_medium:
@@ -58,14 +57,14 @@ datasets:
     geofence_role: held_out_test
     license: MIT
     commercial_clean: true
-    available_locally: false
+    available_locally: true
     location: "Mong Kok, Hong Kong"
     bbox_deg:
       lat_min: 22.3170
       lat_max: 22.3230
       lon_min: 114.1665
       lon_max: 114.1725
-    notes: "Strictly held-out test geofence (~1.58-1.98 km from Medium-Urban-1); NEVER in train or cal."
+    notes: "Strictly held-out test geofence (exact trajectory min=1,610.18 m, median=2,347.41 m, origin=1,883.81 m from Medium-Urban-1); NEVER in train or cal."
 
   urbannav_hk_deep_urban_second_half:
     split: test

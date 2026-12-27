@@ -12,8 +12,8 @@
 
 **Integrity-aware GNSS/IMU/LiDAR factor-graph localization.** `fgo_integrity` is a clean-room, discrete-time fixed-lag factor-graph estimator (GTSAM 4.3.0 / ROS 2 Jazzy) equipped with **joint `(Pose3, Clock)` Woodbury Solution-Separation ARAIM Protection Levels**, FDE with IMU bias freeze, and a **monotone-clamped Student-t ONNX uncertainty & fault-prior aid** (`I3`, `I5`).
 
-> **Project status — `v1.0.0` release (`M00`, `M03–M07` `mvp-done`; `M01`/`M02` `in-progress`).**  
-> Verified across **1,366 real-data runs** on `UrbanNav-HK Medium-Urban-1` (`M06.1` 366-job ablation matrix + `M06.2` 1,002-job / 500-seed tail-bound sweep, `786,000` `M3_hybrid` epochs), plus gated LiDAR `SE(3)` factor (`M03.3`), compiling & tested ROS 2 Jazzy `fgo_integrity_ros` lifecycle node, and zero `I3–I8` violations. Civil observable-level defensive research only; **not certified for safety-of-life navigation**. Honest caveats: `val [145, 360] s` is an intra-route temporal holdout (`D12`), `jt25_*` profiles use `parametric_escape_hatch` (`D11`), and Harsh-Urban-1 (Mong Kok) stays held out in `test` (`I6`).
+> **Project status — `v1.0.0` + real-data OOD verification (`M03`, `M05`, `M06` `verified`; `M00`, `M04`, `M07` `mvp-done`; `M01`/`M02` `in-progress`).**  
+> Verified across **1,403 real-data runs** spanning `UrbanNav-HK Medium-Urban-1` (`M06.1` 366-job matrix + `M06.2` 1,002-job / 500-seed sweep), strictly held-out **Mong Kok `Harsh-Urban-1`** (`min=1,610.18 m` geofence `I6`, zero retraining), **live-RF FGI Jammertest 2025** static captures (`1.4.6`/`3.1.3`/`2.2.5`, closing `D11`), and cross-city zero-shot **`UrbanNav-TK Odaiba`**. Civil observable-level defensive research only; **not certified for safety-of-life navigation**.
 
 ---
 
@@ -41,7 +41,12 @@
 
 ![M06.2 Local 500-Seed Tail Bounds](docs/assets/m06_tail_bounds_500seed.svg)
 
+![M08 Real-World OOD and Live FGI Jammertest 2025 Verification](docs/assets/m08_ood_and_jt25_verified.svg)
+
 - **500-seed local tail-bound sweep (`M06.2`, `1,002` jobs / `786,000` `M3_hybrid` epochs, `0` violations):** `broadband_jam` `98.36%` H-cov with **`0` HMI** (95% upper HMI bound **`7.62e-6` raw / `2.52e-5` IPS `n_eff`**); `gradual_pulloff` `94.26%` H-cov (`1,908` HMI, `5.04e-3` raw upper bound).
+- **Held-out Mong Kok (`I6`, `min=1,610.18 m`, `2,312` epochs, zero retraining, `D16`):** `M3_hybrid` cuts clean H-med `22.61 → 7.94 m` (`19.28 m` RMSE, `I8` bit-exact) and `jt25_broadband_ramp` HMI₁₅ `1,063 → 298` (**3.6× fewer** than `M2_araim`), while honestly reporting OOD canyon-severity coverage drop (`96.7% → 71.5%` clean, `305` HMI₁₅).
+- **Real FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, `--use-imu 0`, closing `D11`):** `M3_hybrid` achieves **`0` HMI** (`0.0%` avail, safely unavailable) across all 3 live-RF attacks; `M2_araim` crashes on `jam_146` (`22→1` sat) and emits `445`/`1,088` HMI on `meac_313`/`spoof_225`.
+- **Cross-city zero-shot `UrbanNav-TK Odaiba` (`--use-imu 0`, `1,242` epochs):** `M3_hybrid` achieves `8.78 m` H-RMSE (`2.99 m` med), **`99.4%` H-cov**, **`0` HMI₁₅** (vs `M2_araim` `13.86 m` / `91.9%` / `48` HMI₁₅).
 - **Gated LiDAR `SE(3)` factor (`M03.3`, `FM1` + simulated deltas):** cuts H-RMSE `5.92 → 5.01 m` (healthy) / `5.17 m` (degenerate gated `λ_min < 50`, `61/61` corrupt epochs rejected, `0` HMI) vs `182.72 m` / `139` HMI ungated.
 
 ---
@@ -85,10 +90,10 @@ See [`docs/roadmap/STATUS.md`](docs/roadmap/STATUS.md) and [`docs/roadmap/EXECUT
 | **M00** | Scaffold & Synthetic Engine | Spec, Woodbury/ARAIM Python engine, tests, visuals, CI & Pages | `mvp-done` |
 | **M01** | Wave-1 Data & SPP | `UrbanNav Medium-Urban-1` `.mcap` + CORS SPP `0.94 m` med (`GVINS` 22 GB deferred) | `in-progress` |
 | **M02** | GTSAM TC Baseline (`M0_l2`) | C++20 core, `I1 < 1e-6`, `23.37 m` L2 (`D10`), `fgo_integrity_ros` lifecycle node | `in-progress` |
-| **M03** | Injector & Gated LiDAR | `InterferenceInjector`, `jt25_*` (`D11`), `M03.3` gated `SE(3)` LiDAR factor (`D15`) | `mvp-done` |
+| **M03** | Injector & Gated LiDAR | `InterferenceInjector`, empirical JT25 (`D16`), `M03.3` gated `SE(3)` LiDAR (`D15`) | `verified` |
 | **M04** | FDE & Woodbury ARAIM (`M1`/`M2`) | C++ Woodbury monitor (`I2 < 1e-9`), bias freeze, `M1` `7.11 m` / `M2` `16.59 m` | `mvp-done` |
-| **M05** | Grey-Box ONNX & Conformal (`M3`) | `uncert_ublox_mit.onnx`, Student-t NLL, `I3`/`I5`/`I6`, `5.90 m` (`D12`) | `mvp-done` |
-| **M06** | Benchmarks & 500-Seed Sweep | 366-job matrix + 1,002-job 500-seed local tail bounds (`D13`, `D15`) + `hpc/` | `mvp-done` |
+| **M05** | Grey-Box ONNX & Conformal (`M3`) | `uncert_ublox_mit.onnx`, Student-t NLL, held-out Mong Kok & Tokyo OOD (`D16`) | `verified` |
+| **M06** | Benchmarks & 500-Seed Sweep | 366-job + 1,002-job 500-seed + Mong Kok/JT25/Tokyo real-data suites (`D16`) | `verified` |
 | **M07** | Visuals, Report & Release (`v1.0.0`) | Real replay GIF, SVGs, 6-p report, 10 slides, 75 s reel, audit, `v1.0.0` (`D14`, `D15`) | `mvp-done` |
 
 ---

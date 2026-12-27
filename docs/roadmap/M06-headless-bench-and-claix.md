@@ -1,6 +1,6 @@
 # M06 — Headless Benchmark Matrix & Optional CLAIX Slurm Sweep
 
-- **Status:** `mvp-done`
+- **Status:** `verified` (`M06.1` 366-job matrix + `M06.2` 1,002-job local 500-seed sweep + `D16` held-out Mong Kok, live-RF FGI JT25 & Tokyo Odaiba real-data suites)
 - **Depends on:** M03, M04 (and M05 for `M3_hybrid`).
 - **Goal:** Run reproducible headless `.mcap` ablations (`M0`–`M3`), compute ATE/RPE, bounding rates, Stanford zones, detection delay, ROC/AUC, NLL/ECE, and document mandatory failure cases with Clopper-Pearson confidence intervals and autocorrelation-adjusted $n_{\text{eff}}$.
 
@@ -34,4 +34,5 @@ Complete and publish the **20-seed local benchmark** first; the 500-seed CLAIX S
 
 ## Stretch Goals
 - [x] Local **500-seed tail-bound sweep** (`M06.2`, `configs/m06_benchmark_500seed.yaml`): `1,002` jobs (`500` `broadband_jam` + `500` `gradual_pulloff` val-jittered + `2` `I8` probes = **`786,000` real `M3_hybrid` epochs**) executed locally across `18` `taskset -c` pinned cores in `50.1 min` (`failed=0`, `I3=0, I4=0, I5=0, NaN=0`, both `I8` probes bit-identical). `broadband_jam` achieves `98.363%` H-cov / **`0` HMI** (95% upper bound **`7.62e-6` raw / `2.52e-5` IPS `n_eff`**); `gradual_pulloff` achieves `94.259%` H-cov (`1,908` HMI, `5.04e-3` raw upper bound). Plot: `docs/assets/m06_tail_bounds_500seed.svg`.
+- [x] Real-world OOD & live-RF verification suite (`D16`): held-out Mong Kok (`20/20`, `I8` bit-exact, `I3=I4=I5=NaN=0`), live-RF FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, `--use-imu 0`, `M3_hybrid` `0` HMI / `0.0%` avail, `M2_araim` crash on `jam_146`), and Tokyo Odaiba zero-shot (`4/4`, `M3_hybrid` `99.4%` H-cov / `0` HMI₁₅). Plot: `docs/assets/m08_ood_and_jt25_verified.svg`.
 - [ ] Optional Apptainer `.sif` build + `sbatch --array=0-499` sweep on RWTH CLAIX CPU nodes (`hpc/` scaffolded; skipped per user direction in favor of local 500-seed workstation sweep).

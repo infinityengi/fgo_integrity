@@ -1,17 +1,17 @@
-# Observable-level defensive integrity test scenario (M03.1 Escape Hatch)
-# Parametric Jammertest 2025 meaconing pull-off profile pending raw SBF/RINEX download.
 name: jt25_meaconing_pulloff
 mode: gradual_pulloff
-calibration_source: parametric_escape_hatch
-reference: "https://etsin.fairdata.fi/dataset/095782a8-4e31-456e-8719-7021b4c96362 (FGI Jammertest 2025; parametric until raw SBF/RINEX downloaded)"
+calibration_source: empirical_fgi_jammertest_2025
+reference: 'https://etsin.fairdata.fi/dataset/095782a8-4e31-456e-8719-7021b4c96362
+  Test 3.1.3 (10 W meaconing) & 2.2.5 (position spoofing): meac pr_res_p95=1813.4
+  m (max=2357.22 m), spoof pr_res_p95=358.41 m'
 seed: 42
-t_start_s: 180.0
-t_end_s: 420.0
+t_start_s: 140.0
+t_end_s: 380.0
 target_mode: highest_el_single_sat
 target_sys: null
 target_prns: []
 target_count: 1
 params:
-  ramp_rate_mps: 0.35
-  max_bias_m: 75.0
+  ramp_rate_mps: 0.65
+  max_bias_m: 150.0
   apply_doppler: true

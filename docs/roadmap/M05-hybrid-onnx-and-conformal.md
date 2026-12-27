@@ -1,6 +1,6 @@
 # M05 — Grey-Box ONNX Uncertainty/Prior Predictor & Conformal Scaling (`M3`)
 
-- **Status:** `mvp-done` (`M05.1` feature/geofence exporter and `M05.2` Python ONNX + C++20 `M3_hybrid` + frozen split-conformal verified in host `make verify-host`, Docker `fgo_integrity:dev` `ctest` 5/5, and real `UrbanNav Medium-Urban-1`)
+- **Status:** `verified` (`M05.1` & `M05.2` verified on TST + strictly held-out Mong Kok `min=1,610.18 m` geofence `I6` + cross-city zero-shot Tokyo Odaiba with zero retraining, closing `D12` per `D16`)
 - **Depends on:** M04.
 - **Goal:** Train a lightweight credibility-supervised per-satellite uncertainty & fault-prior predictor using anchor-satellite GT clock estimation and Cholesky-damped prior-conditioned NLL loss, export to ONNX Runtime C++ with strict physical floors (`I3`), and calibrate frozen split-conformal scale $s_{\text{off}} \ge 1$ (`I5`).
 
@@ -46,4 +46,4 @@ Activated (`D12`): started with a **tabular MLP** (`10->32->16->2`, standard ONN
 ## Stretch Goals
 - [ ] Optional `uncert_multi_nc.onnx` (GSDC pretrained, clearly tagged non-commercial research).
 - [ ] Online ACI drift diagnostic curve in ground-truth replay mode only.
-- [ ] Geographic out-of-distribution test evaluation on held-out `UrbanNav-HK Harsh-Urban-1` (Mong Kok, `I6`).
+- [x] Geographic out-of-distribution test evaluation on held-out `UrbanNav-HK Harsh-Urban-1` (Mong Kok, `I6`, `min=1,610.18 m`, `2,312` GT epochs, zero retraining, `D16`): `20/20` `ok` (`I3=I4=I5=NaN=0`, `I8` bit-exact), clean H-med `22.61 → 7.94 m` (`19.28 m` RMSE, `NLL_H 3,460.41 → 42.35`), `jt25_broadband_ramp` HMI₁₅ `1,063 → 298` (`3.6×`), honest OOD canyon-severity shift `71.5%` clean H-cov (`305` HMI₁₅). Cross-city zero-shot `UrbanNav-TK Odaiba` (`--use-imu 0`, `1,242` epochs): `8.78 m` H-RMSE, **`99.4%` H-cov**, **`0` HMI₁₅**.
