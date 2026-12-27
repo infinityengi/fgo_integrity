@@ -9,8 +9,8 @@
 | `src/fgo_integrity/` | Apache-2.0 | Pure Python reference engine (NumPy + SciPy only) |
 | `ros2_ws/src/fgo_integrity_msgs/` | Apache-2.0 | ROS 2 Jazzy message definitions (`package.xml` audited) |
 | `ros2_ws/src/fgo_integrity_core/` | Apache-2.0 | Decoupled C++20 / GTSAM 4.3.0 estimator & ARAIM core |
-| `ros2_ws/src/fgo_integrity_ros/` | Apache-2.0 | Thin ROS 2 lifecycle wrapper stub |
-| `scripts/`, `tests/`, `configs/` | Apache-2.0 | Converters, injectors, benchmarks, deliverable builders |
+| `ros2_ws/src/fgo_integrity_ros/` | Apache-2.0 | Compiled & tested ROS 2 Jazzy `rclcpp_lifecycle` wrapper (`D15`) |
+| `scripts/`, `tests/`, `configs/` | Apache-2.0 | Converters, injectors, benchmarks, deliverable builders (incl. clean-room SciPy 10 Hz Velodyne ICP in `scripts/extract_velodyne_icp_deltas.py`, zero GPL/PCL/KISS-ICP, `I7`) |
 
 ## 2. Runtime & Build Dependencies (Permissive Only)
 

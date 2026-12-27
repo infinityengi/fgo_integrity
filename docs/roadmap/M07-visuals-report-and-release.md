@@ -15,11 +15,11 @@
 
 ## Stretch Goals
 - [ ] Embed interactive Rerun web viewer (`.rrd`) on GitHub Pages (requires `rerun-sdk` + hosted `.rrd`).
-- [ ] Evaluate frozen `M3_hybrid` weights on locked `UrbanNav-HK Harsh-Urban-1` (Mong Kok, `I6`).
+- [x] Evaluate frozen `M3_hybrid` weights on locked `UrbanNav-HK Harsh-Urban-1` (Mong Kok, `I6`, `D16`), plus Whampoa `Deep-Urban-1` (`I6`) & Tokyo Shinjuku (`D17`).
 
 ## Pre-Public Cleanup & `v1.0.0` Release Checklist
 - [x] Untrack internal `deep_research/` notes (`git rm -r --cached deep_research/` + `.gitignore`; local copies retained on disk) and remove stale links from `SPEC.md` / `AGENTS.md`.
 - [x] `uv run --no-sync python scripts/audit_licenses.py --check-public-ready` passes with zero `I6`/`I7` violations and zero pre-public notices.
 - [x] Confirm `LICENSE`, `CITATION.cff`, `pyproject.toml`, `uv.lock` (`uv lock --offline --check` PASS), and ROS 2 `package.xml` bumped to `1.0.0`.
-- [ ] Optionally replace `parametric_escape_hatch` `jt25_*` profiles (`D11`) with raw FGI Jammertest 2025 SBF/RINEX data.
+- [x] Optionally replace `parametric_escape_hatch` `jt25_*` profiles (`D11`) with raw FGI Jammertest 2025 SBF/RINEX data. *(Closed in `D16` via `scripts/calibrate_jt25_real.py`.)*
 - [x] Annotated tag `v1.0.0` created locally (not pushed to remote; flip visibility manually when ready).

@@ -19,4 +19,4 @@
 If RINEX broadcast ephemeris parsing stalls on BeiDou/GLONASS, restrict v1 parsing to **GPS + Galileo** only (or start M02 using `GVINS sports_field` pre-parsed observables first).
 
 ## Stretch Goals
-- [ ] Convert `UrbanNav-HK Harsh-Urban-1` (Mong Kok), `Deep-Urban`, and `UrbanNav-TK` (Odaiba).
+- [x] Convert `UrbanNav-HK Harsh-Urban-1` (Mong Kok, `D16`), `Deep-Urban-1` (Whampoa, `D17`), `UrbanNav-TK` (`Odaiba` `D16` + `Shinjuku` `D17`), and `UrbanNav-HK-Data20190428` (`D17`). *(Open-sky `M01.1` remains `blocked-data` awaiting `GVINS sports_field.bag`.)*

@@ -11,7 +11,7 @@ size: 16:9
 
 **Om Prakash Sahu** · RWTH Aachen University · Apache-2.0 · ROS 2 Jazzy + GTSAM 4.3.0
 
-*Civil defensive research only · Real data: UrbanNav-HK (TST & Mong Kok `I6`) · FGI Jammertest 2025 · UrbanNav-TK Odaiba*
+*Civil defensive research only · Real data: UrbanNav-HK (TST, Mong Kok & Whampoa `I6`, real Velodyne HDL-32E) · FGI Jammertest 2025 · UrbanNav-TK (Odaiba & Shinjuku)*
 
 ---
 
@@ -106,6 +106,7 @@ size: 16:9
 - **Held-Out Mong Kok (`I6`, `min 1.61 km`, zero retraining):** Clean H-med `22.61 → 7.94 m`; `jt25_broadband_ramp` HMI₁₅ **`1,063 → 298`** (`3.6×`). Honest OOD shift: `71.5%` clean cov (`305` HMI₁₅).
 - **Real FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, live RF):** `M3_hybrid` **`0` HMI** (`0.0%` avail); `M2_araim` crashes on `1.4.6` (`22→1` sat) & emits `445`/`1,088` HMI.
 - **Tokyo Odaiba Zero-Shot (`--use-imu 0`):** `M3` `8.78 m` H-RMSE, **`99.4%` H-cov**, **`0` HMI₁₅** (vs `M2` `13.86 m` / `48` HMI).
+- **Multi-Canyon & Real LiDAR (`D17`):** Whampoa (`min=704.04 m` `I6`) clean `M3` `7.90 m` / `91.4%` CovH / `49` vs `482` HMI₁₅ (`jt25`: `95.0%` CovAtk, `6` vs `336` HMI₁₅); Shinjuku `M3` `12.71 m` / `97.9%` CovH / `0` vs `160` HMI₁₅; real Velodyne HDL-32E (`467/467` scans, `r=0.997`) `32.83 → 10.65 m` (`Av15 6.0% → 42.1%`, honest `HMI₁₅ 0 → 8`), gated `11.09 m` (`54/54` rej) vs ungated `52.34 m`.
 - **Release (`v1.0.0`, Apache-2.0):** `M03`/`M05`/`M06` **`verified`**; `M03.3` gated LiDAR (`λ_min<50`) + `fgo_integrity_ros` tested; `audit_licenses.py --check-public-ready` PASS (`0` `I6`/`I7`).
 
 **`github.com/infinityengi/fgo_integrity` · `infinityengi.github.io/fgo_integrity`**
