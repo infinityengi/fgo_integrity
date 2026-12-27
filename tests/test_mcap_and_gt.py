@@ -4,10 +4,14 @@ import math
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from fgo_integrity.gvins import (
     RtkPvtSample,
     convert_gvins_bag_to_mcap,
+    decode_gnss_comm_ephem,
+    decode_gnss_comm_meas,
+    decode_gnss_comm_pvt,
     write_minimal_gvins_ros1_bag,
 )
 from fgo_integrity.mcap_io import (
@@ -159,3 +163,117 @@ def test_gvins_ros1_bag_to_mcap_and_rtk_mask(tmp_path: Path) -> None:
 
     gt_t, _, _ = read_tum_file(tum_path)
     assert gt_t.size == 2
+
+
+def test_gnss_comm_wire_decoders() -> None:
+    import struct
+
+    # GnssPVTSolnMsg
+    pvt_bytes = struct.pack(
+        "<IdBBBBBddddddddddd",
+        2140,
+        344247.0,
+        3,
+        1,
+        1,
+        2,
+        31,
+        22.335,
+        114.264,
+        130.7,
+        132.1,
+        0.014,
+        0.01,
+        1.17,
+        -0.17,
+        1.27,
+        0.08,
+        0.055,
+    )
+    pvt = decode_gnss_comm_pvt(pvt_bytes)
+    assert pvt.carr_soln == 2
+    assert pvt.h_acc_m == pytest.approx(0.014)
+    assert pvt.vel_e_mps == pytest.approx(1.27)
+
+    # GnssEphemMsg (252 bytes) for Galileo sat=74 -> prn=15
+    ep_bytes = struct.pack(
+        "<IIdIdIddIIIII" + "d" * 23,
+        74,
+        2140,
+        343000.0,
+        2140,
+        343800.0,
+        2140,
+        343800.0,
+        343800.0,
+        2140,
+        10,
+        10,
+        0,
+        0,
+        2.0,
+        29.6e6,
+        0.0004,
+        0.99,
+        0.1,
+        0.2,
+        0.3,
+        1e-9,
+        -1e-9,
+        1e-10,
+        1e-6,
+        2e-6,
+        100.0,
+        -100.0,
+        1e-7,
+        -1e-7,
+        1e-4,
+        1e-12,
+        0.0,
+        -1e-9,
+        0.0,
+        0.0,
+        0.0,
+    )
+    ep = decode_gnss_comm_ephem(ep_bytes)
+    assert ep is not None
+    assert ep.sys == SYS_GAL
+    assert ep.prn == 15
+    assert ep.sqrt_a == pytest.approx(29.6e6**0.5)
+    assert ep.af0 == pytest.approx(1e-4)
+
+    # GnssMeasMsg: 1 GPS sat=24 (L2+L1) + 1 GLO sat=45 (skipped)
+    def pack_obs(sat: int, freqs: list[float], pr: list[float], dopp: list[float]) -> bytes:
+        def arr_d(xs: list[float]) -> bytes:
+            return struct.pack("<I", len(xs)) + struct.pack(f"<{len(xs)}d", *xs)
+
+        def arr_b(xs: list[int]) -> bytes:
+            return struct.pack("<I", len(xs)) + struct.pack(f"<{len(xs)}B", *xs)
+
+        n = len(freqs)
+        return (
+            struct.pack("<IdI", 2140, 344254.9, sat)
+            + arr_d(freqs)
+            + arr_d([43.0] * n)
+            + arr_b([0] * n)
+            + arr_b([0] * n)
+            + arr_d(pr)
+            + arr_d([1.0] * n)
+            + arr_d([0.0] * n)
+            + arr_d([0.0] * n)
+            + arr_d(dopp)
+            + arr_d([0.1] * n)
+            + arr_b([0] * n)
+        )
+
+    meas_bytes = (
+        struct.pack("<I", 2)
+        + pack_obs(24, [1227.6e6, 1575.42e6], [21.45e6, 21.45e6 + 1.6], [188.4, 241.35])
+        + pack_obs(45, [1602.0e6], [20.0e6], [500.0])
+    )
+    ep_m = decode_gnss_comm_meas(meas_bytes)
+    assert len(ep_m.obs) == 1
+    assert ep_m.obs[0].sys == SYS_GPS
+    assert ep_m.obs[0].prn == 24
+    assert ep_m.obs[0].pseudorange_m == pytest.approx(21.45e6 + 1.6)
+    assert ep_m.obs[0].doppler_hz == pytest.approx(241.35)

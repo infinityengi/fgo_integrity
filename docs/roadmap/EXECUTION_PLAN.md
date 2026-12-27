@@ -25,8 +25,8 @@ Status values: `todo`, `in-progress`, `mvp-done`, `verified`, `blocked-data`, `b
 | **M00.1** | Repo skeleton, `SPEC.md`, `AGENTS.md`, `data/`, `papers/`, `deep_research/` | — | — | `mvp-done` |
 | **M00.2** | Pure-Python Woodbury/ARAIM/clamping engine + synthetic spoof tests | M00.1 | — | `mvp-done` |
 | **M00.3** | Portfolio SVGs + animated GIF + GitHub Pages (`zensical`) + CI | M00.2 | — | `mvp-done` |
-| **M01.1** | Download Wave-1 (`GVINS sports_field`, `UrbanNav Medium-Urban-1`) | owner | Use `GVINS sports_field` alone first if RINEX ephem needs debug | `blocked-data` |
-| **M01.2** | `gvins2mcap` / `rinex2mcap` / `gt2tum` + clock-jump & yaw checks | M01.1 | GPS+Galileo only initially; defer BeiDou/GLONASS | `mvp-done` |
+| **M01.1** | Download Wave-1 (`GVINS sports_field`, `UrbanNav Medium-Urban-1`) | owner | Use `GVINS sports_field` alone first if RINEX ephem needs debug | `in-progress` |
+| **M01.2** | `gvins2mcap` / `rinex2mcap` / `gt2tum` + clock-jump & yaw checks | M01.1 | GPS+Galileo only initially; defer BeiDou/GLONASS | `verified` |
 | **M02.1** | Build `fgo_integrity_core` in Docker (Ubuntu 24.04 + GTSAM 4.3.0) | M00.3 | Fall back to apt GTSAM or pin 4.2.x if 4.3.0 build fails | `mvp-done` |
 | **M02.2** | Pseudorange/Doppler/ImuFactor + `gtest` numerical Jacobians (`I1`) | M02.1 | Fix lever-arm rotation rate if `< 0.3 m` initially | `mvp-done` |
 | **M02.3** | Headless `.mcap` runner achieving `M0_l2` HK-Medium ATE `< 5 m` | M01.2, M02.2 | Use `BatchFixedLagSmoother` instead of `IncrementalFixedLagSmoother` | `in-progress` |
