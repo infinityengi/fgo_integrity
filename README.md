@@ -13,7 +13,7 @@
 **Integrity-aware GNSS/IMU/LiDAR factor-graph localization.** `fgo_integrity` is a clean-room, discrete-time fixed-lag factor-graph estimator (GTSAM 4.3.0 / ROS 2 Jazzy) equipped with **joint `(Pose3, Clock)` Woodbury Solution-Separation ARAIM Protection Levels**, FDE with IMU bias freeze, and a **monotone-clamped Student-t ONNX uncertainty & fault-prior aid** (`I3`, `I5`).
 
 > **Project status — `v1.0.0` + real-data OOD verification (`M03`, `M05`, `M06` `verified`; `M00`, `M04`, `M07` `mvp-done`; `M01`/`M02` `in-progress`).**  
-> Verified across **1,403 real-data runs** spanning `UrbanNav-HK Medium-Urban-1` (`M06.1` 366-job matrix + `M06.2` 1,002-job / 500-seed sweep), strictly held-out **Mong Kok `Harsh-Urban-1`** (`min=1,610.18 m` geofence `I6`, zero retraining), **live-RF FGI Jammertest 2025** static captures (`1.4.6`/`3.1.3`/`2.2.5`, closing `D11`), and cross-city zero-shot **`UrbanNav-TK Odaiba`**. Civil observable-level defensive research only; **not certified for safety-of-life navigation**.
+> Verified across **1,423 real-data runs** spanning `UrbanNav-HK Medium-Urban-1` (`M06.1` 366-job + `M06.2` 1,002-job / 500-seed), strictly held-out **Mong Kok** (`min=1,610.18 m`, `I6`) & **Whampoa** (`min=704.04 m`, `I6`, zero retraining), **live-RF FGI Jammertest 2025** (`1.4.6`/`3.1.3`/`2.2.5`, closing `D11`), cross-city zero-shot **Tokyo `Odaiba` & `Shinjuku`**, and **real Velodyne HDL-32E ICP** on `UrbanNav-HK-Data20190428`. Civil observable-level defensive research only; **not certified for safety-of-life navigation**.
 
 ---
 
@@ -43,11 +43,14 @@
 
 ![M08 Real-World OOD and Live FGI Jammertest 2025 Verification](docs/assets/m08_ood_and_jt25_verified.svg)
 
+![M09 Held-Out Whampoa, Tokyo Shinjuku, and Real Velodyne HDL-32E Verification](docs/assets/m09_whampoa_shinjuku_lidar.svg)
+
 - **500-seed local tail-bound sweep (`M06.2`, `1,002` jobs / `786,000` `M3_hybrid` epochs, `0` violations):** `broadband_jam` `98.36%` H-cov with **`0` HMI** (95% upper HMI bound **`7.62e-6` raw / `2.52e-5` IPS `n_eff`**); `gradual_pulloff` `94.26%` H-cov (`1,908` HMI, `5.04e-3` raw upper bound).
 - **Held-out Mong Kok (`I6`, `min=1,610.18 m`, `2,312` epochs, zero retraining, `D16`):** `M3_hybrid` cuts clean H-med `22.61 → 7.94 m` (`19.28 m` RMSE, `I8` bit-exact) and `jt25_broadband_ramp` HMI₁₅ `1,063 → 298` (**3.6× fewer** than `M2_araim`), while honestly reporting OOD canyon-severity coverage drop (`96.7% → 71.5%` clean, `305` HMI₁₅).
 - **Real FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, `--use-imu 0`, closing `D11`):** `M3_hybrid` achieves **`0` HMI** (`0.0%` avail, safely unavailable) across all 3 live-RF attacks; `M2_araim` crashes on `jam_146` (`22→1` sat) and emits `445`/`1,088` HMI on `meac_313`/`spoof_225`.
 - **Cross-city zero-shot `UrbanNav-TK Odaiba` (`--use-imu 0`, `1,242` epochs):** `M3_hybrid` achieves `8.78 m` H-RMSE (`2.99 m` med), **`99.4%` H-cov**, **`0` HMI₁₅** (vs `M2_araim` `13.86 m` / `91.9%` / `48` HMI₁₅).
-- **Gated LiDAR `SE(3)` factor (`M03.3`, `FM1` + simulated deltas):** cuts H-RMSE `5.92 → 5.01 m` (healthy) / `5.17 m` (degenerate gated `λ_min < 50`, `61/61` corrupt epochs rejected, `0` HMI) vs `182.72 m` / `139` HMI ungated.
+- **Gated LiDAR `SE(3)` factor (`M03.3`, real Velodyne HDL-32E `Data20190428`, `D17`):** `467/467` 10 Hz chained ICP scans (`r=0.997` forward, `0.261 m` med err, `0.13°` yaw err vs GT) cut `M3_hybrid` H-RMSE `32.83 → 10.65 m` (`V-RMSE 83.92 → 18.14 m`, `Av15 6.0% → 42.1%`, honest `HMI₁₅ 0 → 8`); injected `[150, 210] s` corridor slip (`λ_min=5.0`) is gated cleanly (`54/54` rej, `11.09 m` / `NLL_H 16.13` vs `52.34 m` / `NLL_H 219.9` ungated).
+- **Held-out Whampoa (`Deep-Urban-1`, `min=704.04 m`, `1,535` epochs, `I8` bit-exact) & Tokyo `Shinjuku` (`2,096` epochs, `D17`):** Whampoa clean `M3_hybrid` `7.90 m` / `91.4%` CovH / `49` HMI₁₅ (vs `M2` `482`); `jt25_broadband_ramp` **`95.0%` CovAtk / `6` HMI₁₅** (vs `M2` `336`, **56× fewer**). Shinjuku zero-shot: `12.71 m` (`3.28 m` med), **`97.9%` CovH**, **`0` HMI₁₅**.
 
 ---
 

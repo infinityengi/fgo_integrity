@@ -140,6 +140,47 @@ All runs below evaluate the **frozen** `uncert_ublox_mit.onnx` and **frozen** sp
 
 *GNSS-only (`--use-imu 0`) because Tokyo IMU extrinsics are undocumented; `M3_hybrid` lowers clean `NLL_H` `32.73 → 5.85` and `ECE_H` `0.120 → 0.038`.*
 
+### 9. Multi-Canyon OOD & Real Velodyne HDL-32E LiDAR (`M09` / `D17`)
+
+![M09 Whampoa, Shinjuku, and Real Velodyne HDL-32E Verification](assets/m09_whampoa_shinjuku_lidar.svg)
+
+All runs below reuse the **frozen** `uncert_ublox_mit.onnx` and **frozen** split-conformal scales (`s_h=1.325901, s_v=1.774577`, zero retraining, `I6`). All `20/20` `M09` runs pass `I3=0, I4=0, I5=0, NaN=0`.
+
+#### (a) Held-Out `UrbanNav-HK Deep-Urban-1` (Whampoa, `min=704.04 m` Geofence `I6`, `n=1,535` Epochs)
+
+`I8` repeatability bit-identical on clean `M3_hybrid` (`.jsonl`: `6d9b423c01db...`, `.tum`: `2eb401139643...`). `jt25_broadband_ramp` window: `t_rel ∈ [300, 500] s`.
+
+| Scenario | `M0_l2` H-RMSE (med) | `M1_robust` H-RMSE (med) | `M2_araim` H-RMSE (CovH / HMI₁₅) | `M3_hybrid` H-RMSE (med / V-RMSE) | `M3` HPL med | `M3` CovH (`n_eff` 95% CP) | `M3` CovAtk / Av15 / HMI₁₅ |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: | :---: |
+| `zero_attack` | 15.17 (9.35) m | **5.00** (3.17) m | 21.97 m (15.8% / 482) | 7.90 (4.03 / 22.06) m | 11.84 m | 91.4% (`[80.4, 97.3]`) | — / 75.2% / **49** |
+| `jt25_broadband_ramp` | 87.86 (10.73) m | 49.93 (3.91) m | 96.36 m (22.2% / 336) | **35.05** (4.72 / 40.37) m | 13.02 m | 90.4% (`[73.7, 98.1]`) | **95.0%** / 58.8% / **6** |
+
+*Clean `NLL_H`: `876.04 → 14.49` (`60.5×` lower); `jt25_broadband_ramp` `NLL_H`: `1,160.35 → 14.96` (`77.5×` lower) and HMI₁₅ cut **56×** (`336 → 6`).*
+
+#### (b) Cross-City Zero-Shot `UrbanNav-TK Shinjuku` (`--use-imu 0`, `n=2,096` Epochs)
+
+| `M0_l2` H-RMSE (med) | `M1_robust` H-RMSE (med) | `M2_araim` H-RMSE (CovH / Av15 / HMI₁₅) | `M3_hybrid` H-RMSE (med) | `M3` HPL med | `M3` CovH (`n_eff` 95% CP) / Av15 / HMI₁₅ |
+| ---: | ---: | :---: | ---: | ---: | :---: |
+| 36.11 (17.18) m | 13.81 (3.39) m | 24.37 m (76.8% / 35.4% / 160) | **12.71** (3.28) m | 39.24 m | **97.9%** (`[90.0, 99.9]`) / 0.05% / **0** |
+
+*`M3_hybrid` lowers clean `NLL_H` `64.23 → 7.51` and `ECE_H` `0.295 → 0.104` with zero retraining.*
+
+#### (c) Real Velodyne HDL-32E 10 Hz Chained ICP + Hessian `λ_min` Ablation (`UrbanNav-HK-Data20190428`, `n=468` GPS-Only Epochs, `12` Clock Resets)
+
+Clean-room point-to-plane ICP (`scripts/extract_velodyne_icp_deltas.py`) chained `467/467` consecutive 10 Hz scans from the uncompressed `41 GB` bag (`r=0.997` forward / `0.261 m` med trans err / `0.13°` med yaw err vs NovAtel SPAN-CPT GT; natural `λ_min ∈ [51.3, 404.1]`, median `208.7`; `Data20190428/extrinsic.yaml` stores `LiDAR_T_body`, so inverse `R_b_l = R_z(-90°)` was verified empirically).
+
+| Mode | H-RMSE | H-med | V-RMSE | HPL med | CovH | Avail @ 15 m | HMI₁₅ | `NLL_H` | `used / degen` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `lidar=0` (`M0_l2`) | 20.57 m | 14.92 m | 67.36 m | — | — | — | — | — | 0 / 0 |
+| `lidar=0` (`M1_robust`) | 13.70 m | 7.40 m | 31.24 m | — | — | — | — | — | 0 / 0 |
+| `lidar=0` (`M2_araim`) | 40.91 m | 14.67 m | 58.12 m | 5.83 m | 28.6% | 92.7% | 202 | 900.36 | 0 / 0 |
+| `lidar=0` (`M3_hybrid`) | 32.83 m | 13.59 m | 83.92 m | 44.09 m | **86.8%** | 6.0% | **0** | 13.93 | 0 / 0 |
+| **`lidar=1` real Velodyne (`λ_min≥50`)** | **10.65 m** | **5.61 m** | **18.14 m** | **16.23 m** | **86.8%** | **42.1%** | 8 | 15.64 | 467 / 0 |
+| **`lidar=1` real + degen gated (`λ_min<50`)** | **11.09 m** | 7.50 m | 18.30 m | 16.74 m | **86.8%** | 38.7% | 8 | 16.13 | 413 / 54 |
+| `lidar=1` real + degen **ungated** (`thresh=0`) | 52.34 m | 10.15 m | 18.16 m | 16.75 m | 69.9% | 38.5% | 8 | 219.90 | 467 / 0 |
+
+*Honest note:* Real Velodyne ICP cuts `M3_hybrid` H-RMSE **3.1×** (`32.83 → 10.65 m`), V-RMSE **4.6×** (`83.92 → 18.14 m`), and lifts `Av15` **7×** (`6.0% → 42.1%`), while introducing `8` HMI₁₅ because frozen TST conformal `s_h` was not re-calibrated for LiDAR. On the injected `[150, 210] s` corridor slip (`λ_min=5.0, +8 m/s` `+Y`), the gate rejects `54/54` corrupt scans (`11.09 m` vs `52.34 m` ungated, `13.6×` better `NLL_H`).
+
 ---
 
 ## Part II — Synthetic Verification Results (`M00`)

@@ -24,7 +24,9 @@
 
 ![M08 Real-World OOD and Live FGI Jammertest 2025 Verification](assets/m08_ood_and_jt25_verified.svg)
 
-- **Real-world OOD & live-RF verification (`D16`, `M03`/`M05`/`M06` `verified`):** Held-out Mong Kok (`min=1,610.18 m` geofence `I6`, zero retraining, `I8` bit-exact) cuts clean H-med `22.61 → 7.94 m` & `jt25_broadband_ramp` HMI₁₅ `1,063 → 298` (honest OOD shift: `71.5%` clean H-cov); live FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, `--use-imu 0`) yields **`0` HMI** (`0.0%` avail) for `M3_hybrid` while `M2_araim` crashes on `jam_146`; zero-shot `UrbanNav-TK Odaiba` achieves `8.78 m` H-RMSE / **`99.4%` H-cov** / **`0` HMI₁₅**.
+![M09 Held-Out Whampoa, Tokyo Shinjuku, and Real Velodyne HDL-32E Verification](assets/m09_whampoa_shinjuku_lidar.svg)
+
+- **Real-world OOD, live-RF & real Velodyne verification (`D16`/`D17`, `M03`/`M05`/`M06` `verified`):** 5 urban routes across 2 cities (TST, held-out Mong Kok `min=1,610.18 m`, held-out Whampoa `min=704.04 m` **`6` vs `336` `jt25` HMI₁₅**, Tokyo Odaiba `99.4%` / `0` HMI₁₅, Tokyo Shinjuku `97.9%` / `0` HMI₁₅), live FGI Jammertest 2025 (`0` HMI for `M3`, `M2` crashed on `jam_146`), and **real Velodyne HDL-32E 10 Hz chained ICP** (`Data20190428`, `467/467` scans, `r=0.997`, `32.83 → 10.65 m` H-RMSE, `54/54` degen rejected vs `52.34 m` ungated).
 
 ## System Architecture
 
@@ -38,7 +40,7 @@
 - [License Audit (`I6`/`I7`)](LICENSE_AUDIT.md) — Apache-2.0 clean-room verification & quarantined GPL boundary
 - [Getting Started](GETTING_STARTED.md) — host Python setup, tests, and Docker/CLAIX usage
 - [Technical Specification](design/spec.md) — corrected `Pose3` Jacobians, invariants `I1–I8`, ablation ladder
-- [Design Decisions (`D1–D16`)](design/decisions.md) — recorded pivots and escape-hatch activations
+- [Design Decisions (`D1–D17`)](design/decisions.md) — recorded pivots and escape-hatch activations
 - [Progressive Roadmap](roadmap/STATUS.md) — milestone status board (`M00–M07`)
 - [Reference Papers](research/literature.md) — foundational classics to 2026 (`arXiv:2610.32259`, `arXiv:2605.06100`)
 - [Dataset Registry](research/datasets.md) — 3-wave download plan and preprocessing rules

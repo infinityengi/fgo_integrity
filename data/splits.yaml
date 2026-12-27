@@ -11,10 +11,10 @@ honest_reporting_note: >-
   >= 15 s guard intervals (exceeding the 10 s BatchFixedLagSmoother window),
   with val ([145, 360] s) isolating M03 [150, 350] s attack windows from both
   train ([375, 786] s) and cal ([10, 130] s). True geographic out-of-distribution
-  evaluation is now verified on strictly held-out UrbanNav-HK Harsh-Urban-1
-  (Mong Kok, min trajectory separation 1,610.18 m >= 500 m, zero retraining,
-  frozen ONNX + frozen split-conformal s_h/s_v) and cross-city zero-shot on
-  UrbanNav-TK Odaiba (GNSS-only). See D16 in docs/design/decisions.md.
+  evaluation is verified on strictly held-out UrbanNav-HK Harsh-Urban-1
+  (Mong Kok, min 1,610.18 m >= 500 m, D16), UrbanNav-HK Deep-Urban-1
+  (Whampoa, min 704.04 m >= 500 m, D17), and cross-city zero-shot on
+  UrbanNav-TK Odaiba & Shinjuku (GNSS-only, D16/D17), all with zero retraining.
 
 datasets:
   urbannav_hk_medium:
@@ -71,14 +71,28 @@ datasets:
     geofence_role: held_out_test
     license: MIT
     commercial_clean: true
-    available_locally: false
-    location: "Whampoa / Hung Hom Deep-Urban (2nd half), Hong Kong"
+    available_locally: true
+    location: "Whampoa / Hung Hom Deep-Urban (1st route evaluated, I6), Hong Kong"
     bbox_deg:
       lat_min: 22.3045
       lat_max: 22.3110
       lon_min: 114.1865
       lon_max: 114.1940
-    notes: "Strictly held-out MIT deep-urban test geofence (> 650 m east of Medium-Urban-1)."
+    notes: "Strictly held-out MIT deep-urban test geofence (exact min=704.04 m, median=1,273.97 m, origin=1,160.06 m from Medium-Urban-1; see D17)."
+
+  urbannav_tk_shinjuku:
+    split: test
+    geofence_role: cross_city_zeroshot
+    license: MIT
+    commercial_clean: true
+    available_locally: true
+    location: "Shinjuku, Tokyo, Japan"
+    bbox_deg:
+      lat_min: 35.6824
+      lat_max: 35.6958
+      lon_min: 139.6863
+      lon_max: 139.6947
+    notes: "Cross-city zero-shot GNSS-only test (--use-imu 0, 2,096 epochs, frozen ONNX + conformal; see D17)."
 
   urbanloco_hk:
     split: test
@@ -93,3 +107,17 @@ datasets:
       lon_min: 114.2050
       lon_max: 114.2250
     notes: "Non-commercial research test geofence (> 2.5 km from Medium-Urban-1); excluded from MIT weights."
+
+sensor_ablation_datasets:
+  urbannav_hk_20190428_lidar:
+    role: real_lidar_ablation_only
+    license: MIT
+    commercial_clean: true
+    available_locally: true
+    location: "Tsim Sha Tsui, Hong Kong (2019-04-28 Velodyne HDL-32E bag)"
+    notes: >-
+      Driven in the same Tsim Sha Tsui street area two years before
+      Medium-Urban-1 (2021-05-17); used strictly for the M03.3 real Velodyne
+      HDL-32E 10 Hz chained ICP + Hessian lambda_min ablation (468 GPS epochs,
+      467/467 scans, r=0.997; see D17) and NOT claimed as a >= 500 m geographic
+      OOD test. NEVER in train or cal.

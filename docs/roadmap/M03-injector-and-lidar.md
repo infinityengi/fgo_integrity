@@ -31,7 +31,16 @@
 
 ## Stretch Goals (`M03.3` — Gated `SE(3)` LiDAR Relative-Pose Factor)
 - [x] Hessian minimum-eigenvalue degeneracy gate (`λ_min < 50.0`) + `gtsam::BetweenFactor<Pose3>` implemented in `fgo_integrity_core` (`fusion_engine.{hpp,cpp}`, `m02_headless_runner.cpp --lidar-enabled`), `scripts/extract_kiss_icp_deltas.py` (inline `LIDAR` overlay + optional `kiss-icp` loader), `gtest` `test_lidar_degen` (3/3 PASSED, core 6/6 PASSED), and `pytest tests/test_lidar_degen.py`.
-- [ ] Evaluate on real Velodyne/Ouster scans from `UrbanLoco-HK` featureless corridor (current ablation below uses GT-derived noisy/degenerate simulated LiDAR deltas overlaid on real `UrbanNav-HK Medium-Urban-1` GNSS/IMU, explicitly labeled).
+- [x] Evaluate on **real Velodyne HDL-32E scans** (`UrbanNav-HK-Data20190428`, `41 GB` uncompressed bag, `467/467` 10 Hz chained point-to-plane ICP deltas, `r=0.997` forward / `0.261 m` med err / `0.13°` yaw err vs GT, `λ_min ∈ [51.3, 404.1]` med `208.7`, `D17`). Note: natural outdoor scans stayed above `50.0`, so corridor-degeneracy gating was verified via an injected `[150, 210] s` slip (`λ_min=5.0`, `+8 m/s` forward `+Y`) overlaid on the real scans.
+
+### Real Velodyne HDL-32E Ablation (`M3_hybrid`, `Data20190428`, `468` GPS-Only Epochs, `D17`)
+
+| Mode | H-RMSE | H-med | V-RMSE | HPL med | CovH | Avail @ 15 m | HMI₁₅ | `used / degen` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `lidar=0` (GNSS/IMU only) | 32.83 m | 13.59 m | 83.92 m | 44.09 m | 86.8% | 6.0% | **0** | 0 / 0 |
+| `lidar=1` real Velodyne (`λ_min≥50`) | **10.65 m** | **5.61 m** | **18.14 m** | **16.23 m** | 86.8% | **42.1%** | 8 | 467 / 0 |
+| `lidar=1` real + degen **gated** (`λ_min<50`) | **11.09 m** | 7.50 m | 18.30 m | 16.74 m | 86.8% | 38.7% | 8 | 413 / 54 |
+| `lidar=1` real + degen **ungated** (`thresh=0`) | 52.34 m | 10.15 m | 18.16 m | 16.75 m | 69.9% | 38.5% | 8 | 467 / 0 |
 
 ### `FM1 + Gated LiDAR` Ablation (`M3_hybrid`, Real GNSS/IMU + Simulated LiDAR Deltas)
 
