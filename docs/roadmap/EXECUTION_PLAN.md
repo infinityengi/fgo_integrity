@@ -39,4 +39,4 @@ Status values: `todo`, `in-progress`, `mvp-done`, `verified`, `blocked-data`, `b
 | **M05.2** | Prior-conditioned NLL model + ONNX Runtime C++ clamp (`I3`, `I5`) | M05.1 | Tabular MLP/LightGBM first before `PyPose` sequence model | `mvp-done` |
 | **M06.1** | Local 20-seed ablation matrix (`M0`–`M3`) + failure-mode plots | M03.2, M04.2 | Ship local matrix first; defer CLAIX 500-seed sweep | `mvp-done` |
 | **M06.2** | Optional CLAIX Apptainer + Slurm 500-seed sweep for tail bounds | M06.1 | Only run when core pipeline is frozen | `todo` |
-| **M07.1** | Real-data Rerun `.rrd`, 6-page IEEE report, 10 slides, 75 s video | M06.1 | Keep synthetic demo labeled until real `.rrd` is generated | `todo` |
+| **M07.1** | Real-data Rerun `.rrd`, 6-page IEEE report, 10 slides, 75 s video | M06.1 | Keep synthetic demo labeled until real `.rrd` is generated | `mvp-done` |

@@ -1,0 +1,106 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{fgo\_integrity: Clean-Room Discrete Fixed-Lag GNSS/IMU Factor-Graph Localization with Woodbury ARAIM Protection Levels}
+
+\author{\IEEEauthorblockN{Om Prakash Sahu}
+\IEEEauthorblockA{RWTH Aachen University, Aachen, Germany \\
+\texttt{op.rksahu@gmail.com} \quad (Apache-2.0, Civil Defensive Research)}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \texttt{fgo\_integrity}, an independent, clean-room Apache-2.0 discrete-time fixed-lag GNSS/IMU factor-graph localization and integrity-monitoring stack built on GTSAM~4.3.0 and ROS~2~Jazzy. The architecture strictly isolates heuristic robust M-estimation (\texttt{M1\_robust}) from pure-L2 Gaussian posteriors (\texttt{M2\_araim}, \texttt{M3\_hybrid}) so that joint $(\text{Pose3}, \text{Clock})$ Woodbury Solution-Separation (SS) downdates remain algebraically exact ($<10^{-9}$) and positive semi-definite. Radial horizontal protection levels $\mathrm{HPL}=\sqrt{\mathrm{PL}_E^2+\mathrm{PL}_N^2}$ avoid diagonal $\sqrt{2}$ underbounding. To overcome severe urban-canyon multipath without sacrificing conservative floors, \texttt{M3\_hybrid} pairs a Student-$t$-trained ONNX uncertainty model with monotone physical clamps (\textbf{I3}) and frozen offline split-conformal scaling ($s\ge 1$, \textbf{I5}). Across a 366-job headless sweep on real UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui, 786 epochs, 8 canonical attacks, 20-seed Monte Carlo, and 3 mandatory failure modes), all hard invariants (\textbf{I3/I4/I5/I8}) pass with zero violations and bit-identical repeatability. On clean data, \texttt{M3\_hybrid} achieves $5.92$\,m H-RMSE ($96.7\%$ H / $97.5\%$ V coverage, $0$ HMI at $\mathrm{AL}_H=15$\,m, $187\times$ lower horizontal Gaussian NLL than \texttt{M2\_araim}). On pooled 20-seed attacked runs ($62{,}880$ epochs), \texttt{M3\_hybrid} cuts urban HMI from $19{,}923$ to $75$ ($97.66\%$ H-coverage, IPS $n_{\mathrm{eff}}=5{,}951$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+GNSS/IMU fusion, factor graph optimization, ARAIM, Woodbury downdate, conformal prediction, spoofing resilience.
+\end{IEEEkeywords}
+
+\section{Introduction and Scope}
+Urban autonomous navigation is exposed to both natural non-line-of-sight (NLOS) multipath and intentional observable-level RF interference, including broadband jamming, meaconing, and gradual velocity-matched pull-off attacks~\cite{humphreys2012texbat,urrahman2025tuni2025}. Factor-graph optimization (FGO)~\cite{dellaert2017factor,kaess2012isam2,forster2017onmanifold,suzuki2025gtsamgnss} improves localization accuracy over snapshot weighted least squares, yet standard robust kernels provide no calibrated, provably conservative position error bounds comparable to Advanced RAIM (ARAIM) protection levels~\cite{blanch2015baseline,joerger2014solution,joerger2016fde}.
+
+Recent approaches integrate integrity constraints~\cite{xia2024icfgo}, incremental-smoothing ARAIM~\cite{hu2026incremental}, and differentiable credibility supervision~\cite{qian2026credibledfgo}. In contrast to continuous-time GP frameworks such as \texttt{gnssFGO}~\cite{zhang2024gnssfgo}, \texttt{fgo\_integrity} uses a clean-room discrete fixed-lag architecture under Apache-2.0 with zero GPL code (\texttt{GVINS}, \texttt{gnss\_comm}, \texttt{FAST-LIO2}, \texttt{evo}) and enforces strict separation between robust IRLS weighting and unweighted Woodbury downdating.
+
+\textbf{Scope and Honesty Notice.} This work covers civil observable-level defensive research only; no RF signal generation or safety-of-life certification is claimed. Two disclosures apply: (i) \texttt{val [145, 360]\,s} is an intra-route temporal holdout (\textbf{D12}) while Harsh-Urban-1 (Mong Kok) stays locked in \texttt{test} (\textbf{I6}); (ii) \texttt{jt25\_*} profiles are labeled \texttt{parametric\_escape\_hatch} (\textbf{D11}) pending raw FGI Jammertest~2025 SBF/RINEX ingestion.
+
+\section{Architecture and Separated Ablation Ladder}
+Mixing IRLS weights inside a graph whose posterior is then downdated using unweighted Woodbury formulas causes non-PSD innovations (\textbf{D2}). We therefore evaluate four strictly separated variants on identical traces:
+\begin{itemize}
+  \item \textbf{\texttt{M0\_l2}:} Pure L2 Gaussian pseudorange/Doppler + IMU; no FDE.
+  \item \textbf{\texttt{M1\_robust}:} Barron/Cauchy IRLS~\cite{barron2019general} + epoch-local GNC~\cite{yang2020gnc}; no Woodbury PL claim.
+  \item \textbf{\texttt{M2\_araim}:} Pure L2 Gaussian + hard exclusion + joint $(\text{Pose3}, \text{Clock})$ Woodbury SS-FDE and radial ARAIM ($P_{\mathrm{sat}}=10^{-5}$).
+  \item \textbf{\texttt{M3\_hybrid}:} Pure L2 with monotone-clamped ONNX $\hat{\sigma}_i \ge \sigma_{\mathrm{floor}}(\mathrm{el}_i)$ and $\hat{P}_{\mathrm{fault},i} \ge P_{\mathrm{sat,min}}$ (\textbf{I3}) plus frozen split-conformal scaling $s_h=1.325901$, $s_v=1.774577 \ge 1.0$ (\textbf{I5}).
+\end{itemize}
+
+\section{Mathematical Formulation}
+Each $1$\,Hz keyframe in local ENU carries $15 + n_{\mathrm{sys}} + 1$ states:
+\begin{equation}
+  x_k = \big(T_k \in \mathrm{SE}(3),\; v_k^n \in \mathbb{R}^3,\; b_k=[b_a; b_g],\; c_k\big),
+\end{equation}
+with clock bias in meters and drift in m/s. Under \texttt{gtsam::Pose3} body-frame right retraction $[\delta\phi^b;\delta\rho^b]$ and Sagnac-corrected satellite position $\tilde{p}_i^s$ (\texttt{SAT\_FRAME,tx} lock avoids double rotation, \textbf{D10}):
+\begin{equation}
+  H_{T,\rho} = -u_i^T R_n^e R_{b,k}^n \begin{bmatrix} -[l^b]_\times & I_3 \end{bmatrix}.
+\end{equation}
+We use \texttt{gtsam::ImuFactor}~\cite{forster2017onmanifold} paired with an explicit \texttt{BetweenFactor<ConstantBias>} rather than \texttt{CombinedImuFactor} to prevent double-counting bias random walk (\textbf{D3}) and tighten bias RW $0.1\times$ during \texttt{STATE\_ALERT}.
+
+Extracting the joint posterior covariance $P^{(0)}$ over $\{X(k), C(k)\}$ via \texttt{iSAM2}~\cite{kaess2012isam2}, subset downdating obeys:
+\begin{align}
+  S_k &= R_k - H_k P^{(0)} H_k^T \succ 0, \\
+  P^{(k)} &= P^{(0)} + P^{(0)} H_k^T S_k^{-1} H_k P^{(0)}, \\
+  \delta x^{(k)} &= +P^{(k)} H_k^T R_k^{-1} e_k(\hat{x}^{(0)}).
+\end{align}
+After rotating body-tangent blocks to ENU, 1D bisection solves $\mathrm{PL}_E,\mathrm{PL}_N,\mathrm{PL}_U$ with $\mathrm{PHMI}_E=\mathrm{PHMI}_N=\frac{1}{2}\mathrm{PHMI}_H$, combined radially as $\mathrm{HPL}=\sqrt{\mathrm{PL}_E^2+\mathrm{PL}_N^2}$ (\textbf{I4}). When fewer than four satellites remain, C++ emits the unavailable sentinel $\mathrm{pl\_max\_m}=200.0$\,m (\textbf{D13}).
+
+\textbf{Grey-Box ONNX Uncertainty (\textbf{D12}).} A $10\!\to\!32\!\to\!16\!\to\!2$ float32 MLP (\texttt{uncert\_ublox\_mit.onnx}, opset~13, parity $3.21\times 10^{-7}<10^{-5}$) is trained with Student-$t$ heteroscedastic NLL ($\nu=2.0$) plus Cholesky-damped differentiable Gauss--Newton (\texttt{gn\_weight=0.05}), retaining $12.15\times$ NLOS/LOS contrast ($148\times$ variance weight ratio) where quadratic Gaussian NLL over-inflated clean LOS satellites ($117.97$\,m drift).
+
+\section{Experimental Setup}
+We evaluate on real UrbanNav-HK Medium-Urban-1 (Tsim Sha Tsui, $786$ epochs, $313{,}787$ Xsens IMU samples, $7{,}567$ u-blox F9P observations, NovAtel SPAN-CPT GT). Open-sky SPP was checked on 24\,h HKSL00HKG SatRef CORS ($0.94$\,m median / $1.60$\,m RMSE, \textbf{D10}). Temporally guarded blocks ($\ge 15$\,s) partition Medium-Urban-1 into \texttt{cal [10,130]\,s}, \texttt{val [145,360]\,s}, and \texttt{train [375,786]\,s}, while Mong Kok stays held out ($\ge 700.06$\,m bbox / $1{,}625.0$\,m trajectory separation, \textbf{I6}).
+
+The 366-job sweep ran in Docker (\texttt{GTSAM 4.3.0}) across Tier~1 ($8\times 4=32$), Tier~2 ($4\times 20\times 4=320$), Tier~3 ($3\times 4=12$), and 2 \textbf{I8} probes. Pinning each worker with \texttt{taskset -c} eliminated oneTBB oversubscription (\texttt{load1} $192\!\to\!18.1$, \textbf{D13}). All statistics (exact Clopper--Pearson CIs, Geyer IPS $n_{\mathrm{eff}}$, ROC/AUC, NLL/ECE) use pure NumPy+SciPy (\textbf{I7}).
+
+\section{Real-Data Results and Failure Modes}
+\begin{table}[t]
+\centering
+\caption{Headline Results on Real UrbanNav-HK Medium-Urban-1}
+\label{tab:headline}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Subset / Variant & H-RMSE & CovH & HMI$_{15}$ & NLL$_H$ \\
+\midrule
+Clean \texttt{M0\_l2}     & 23.37\,m & ---     & ---    & ---      \\
+Clean \texttt{M1\_robust} &  7.11\,m & ---     & ---    & ---      \\
+Clean \texttt{M2\_araim}  & 16.59\,m &  4.2\%  & 219    & 1943.00  \\
+Clean \texttt{M3\_hybrid} & \textbf{5.92\,m} & \textbf{96.7\%} & \textbf{0} & \textbf{10.38} \\
+\midrule
+Tier 2 (80r) \texttt{M2\_araim}  & 16.64--19.21\,m &  5.13\% & 19,923 & --- \\
+Tier 2 (80r) \texttt{M3\_hybrid} & \textbf{6.32--6.87\,m} & \textbf{97.66\%} & \textbf{75} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:headline} summarizes the real-data ablation. On clean data, \texttt{M3\_hybrid} cuts H-RMSE $3.95\times$ over \texttt{M0\_l2} and improves horizontal Gaussian NLL $187\times$ ($1943.00\!\to\!10.38$, vertical $502\times$: $2562.54\!\to\!5.10$). Across 80 attacked Tier~2 runs ($62{,}880$ epochs, Geyer IPS $n_{\mathrm{eff}}=5{,}951$), \texttt{M3\_hybrid} maintains $97.66\%$ H-coverage ($95\%$ $n_{\mathrm{eff}}$ CP $[97.24, 98.03]\%$) with $75$ urban HMI versus $19{,}923$ for \texttt{M2\_araim} ($266\times$ reduction).
+
+\textbf{Honest Caveats and Mandatory Failure Modes.}
+\begin{itemize}
+  \item \textbf{Tight $\mathrm{AL}_H=3$\,m:} Single-point urban F9P multipath yields $0.0\%$ availability for \texttt{M3\_hybrid} (vs.\ \texttt{M2\_araim} $70.1\%$ availability with $39{,}315$ HMI events).
+  \item \textbf{FM1 (Coordinated slow pull-off, no LiDAR):} Common-mode ramp is absorbed into receiver clock bias (\texttt{M3} $5.92$\,m, $0$ HMI).
+  \item \textbf{FM2 (Persistent fault, $140$\,s $>10$\,s lag):} \texttt{M3} $12.73$\,m attack H-RMSE, $12$ urban HMI (vs.\ $244$ in \texttt{M2\_araim}).
+  \item \textbf{FM3 (Starvation, $3$ sats for $80$\,s):} \texttt{M0} $82.29$\,m vs.\ \texttt{M3} $32.22$\,m; ARAIM outputs $\mathrm{pl\_max}=200.0$\,m with $25$ transition HMI.
+  \item \textbf{Residual ROC under $\sigma$-inflation:} Pooled Tier~2 \texttt{max\_ss\_ratio} AUC drops from $0.595$ (\texttt{M2}) to $0.470$ (\texttt{M3}) because learned $\hat{\sigma}_i$ inflates on attacked measurements; standalone attack classifiers should fuse $\hat{\sigma}_i$/HPL inflation with SS ratios.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+All 364 evaluated runs satisfy \textbf{I3=0}, \textbf{I4=0}, \textbf{I5=0}, and \textbf{NaN=0}, and both \textbf{I8} repeat probes match SHA-256 bit-for-bit. Future work will unlock held-out Mong Kok (\textbf{I6}), calibrate \texttt{jt25\_*} profiles from raw FGI Jammertest~2025 SBF/RINEX, integrate optional KISS-ICP LiDAR factors for \textbf{FM1}, and scale tail-bound validation using an optional 500-seed CLAIX Slurm array. Adaptive conformal inference~\cite{gibbs2021aci} remains strictly an offline GT-replay diagnostic.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../papers/references}
+
+\end{document}

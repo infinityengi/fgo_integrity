@@ -45,6 +45,14 @@ artifacts/models/*
 *.parquet
 *.onnx
 *.rrd
+*.mp4
+report/*.pdf
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+slides/*.pdf
 !tests/fixtures/**
 
 # OS / editor

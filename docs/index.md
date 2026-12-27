@@ -1,14 +1,22 @@
 # `fgo_integrity`
 
-![Animated synthetic smoke replay showing trajectory drift of M0_l2 vs integrity-aware M3_hybrid with color-coded HPL circle](assets/spoof_replay_demo.gif)
+![Animated real UrbanNav-HK Medium-Urban-1 gradual pull-off replay showing ENU trajectories, M3_hybrid HPL circle, error-vs-HPL timeline, and live polar GNSS skyplot](assets/urbannav_replay_demo.gif)
 
-*M00 analytical synthetic verification replay — real UrbanNav & FGI Jammertest 2025 evaluations are scheduled in M01–M06.*
+*Real `UrbanNav-HK Medium-Urban-1` (Tsim Sha Tsui) GNSS/IMU replay under `gradual_pulloff` (`seed 42`). Harsh-Urban-1 (Mong Kok) remains held out in `test` (`I6`).*
 
 **Integrity-aware GNSS/IMU/LiDAR factor-graph localization.** Built by Om Prakash Sahu (RWTH Aachen University) as an independent, clean-room Apache-2.0 engineering project combining:
 
-- **Discrete-time fixed-lag factor-graph smoothing** (GTSAM 4.3+, ROS 2 Jazzy, C++20)
-- **Analytical Woodbury Solution-Separation ARAIM Protection Levels** over joint `(Pose3, Clock)` posterior marginals
-- **Monotone-clamped ML uncertainty & fault-prior aids** (`ONNX Runtime`) with frozen split-conformal scaling (`s >= 1.0`)
+- **Discrete-time fixed-lag factor-graph smoothing** (GTSAM 4.3.0, ROS 2 Jazzy, C++20)
+- **Analytical Woodbury Solution-Separation ARAIM Protection Levels** over joint `(Pose3, Clock)` posterior marginals (`I2 < 1e-9`, `I4`)
+- **Monotone-clamped Student-t ONNX uncertainty & fault-prior aids** with frozen split-conformal scaling (`s_h = 1.325901, s_v = 1.774577 >= 1.0`, `I3`, `I5`)
+
+## Real-Data Benchmark Highlights (`M06` / `M07`)
+
+![Real UrbanNav-HK gradual pull-off error vs HPL timeline and Tier 2 20-seed delay and median HPL](assets/m07_error_hpl_delay.svg)
+
+- **Clean (`zero_attack`):** `M3_hybrid` **`5.92 m` H-RMSE** (`96.69%` H / `97.5%` V cov, `0` HMI @ `AL_H = 15 m`, **`187×` lower `NLL_H`**) vs `M1_robust` `7.11 m`, `M2_araim` `16.59 m` (`4.20%` cov, `219` HMI), `M0_l2` `23.37 m`.
+- **Pooled 20-seed attacked (`62,880` epochs, IPS `n_eff = 5,951`):** `M3_hybrid` **`97.66%` H-coverage** (`[97.24, 98.03]%`, **`75` HMI**) vs `M2_araim` `5.13%` (`19,923` HMI).
+- **Hard invariants:** `I3=0, I4=0, I5=0, NaN=0` across all `364` evaluated runs; both `I8` repeatability probes match bit-for-bit on SHA-256.
 
 ## System Architecture
 
@@ -18,12 +26,14 @@
 
 ## Quick Links
 
-- [Getting Started](GETTING_STARTED.md) — host Python setup, tests, and Docker/CLAIX roadmap
-- [Synthetic Verification Results (`M00`)](results.md) — Woodbury exactness, radial HPL, and spoof replay preview
+- [Results (`M00` & `M06`)](results.md) — full 366-job real-data ablation tables, Stanford grid, failure modes, and synthetic reference
+- [License Audit (`I6`/`I7`)](LICENSE_AUDIT.md) — Apache-2.0 clean-room verification & quarantined GPL boundary
+- [Getting Started](GETTING_STARTED.md) — host Python setup, tests, and Docker/CLAIX usage
 - [Technical Specification](design/spec.md) — corrected `Pose3` Jacobians, invariants `I1–I8`, ablation ladder
-- [Progressive Roadmap](roadmap/STATUS.md) — MVP exit gates and escape hatches (`M00–M07`)
+- [Design Decisions (`D1–D14`)](design/decisions.md) — recorded pivots and escape-hatch activations
+- [Progressive Roadmap](roadmap/STATUS.md) — milestone status board (`M00–M07`)
 - [Reference Papers](research/literature.md) — foundational classics to 2026 (`arXiv:2610.32259`, `arXiv:2605.06100`)
 - [Dataset Registry](research/datasets.md) — 3-wave download plan and preprocessing rules
 
 !!! warning "Scope & Honesty Notice"
-    Simulation and civil research only. This repository does **not** claim aviation or automotive safety certification, and `M00` figures are strictly analytical synthetic verification tests until `M01–M06` real-dataset benchmarks complete.
+    Civil observable-level defensive research only; **not** certified for safety-of-life navigation. `val [145, 360] s` is an intra-route temporal holdout (`D12`), `jt25_*` profiles are `parametric_escape_hatch` (`D11`), `M3_hybrid` reports `0.0%` availability at tight `AL_H = 3 m`, and normalized-residual ROC `AUC` drops under σ-inflation (`0.470` vs `0.595`).

@@ -25,7 +25,8 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started: GETTING_STARTED.md
-  - Synthetic Verification: results.md
+  - Results (M00 & M06): results.md
+  - License Audit: LICENSE_AUDIT.md
   - Design:
       - Specification: design/spec.md
       - Decisions: design/decisions.md
