@@ -92,6 +92,8 @@ struct CliArgs {
   Eigen::Vector3d origin_ecef_m{Eigen::Vector3d::Zero()};
   bool has_lever_override{false};
   Eigen::Vector3d lever_arm_body_m{Eigen::Vector3d::Zero()};
+  bool lidar_enabled{false};
+  double lidar_degen_thresh{50.0};
   bool show_help{false};
 };
 
@@ -121,6 +123,8 @@ void printUsage(const char* prog) {
       << "  --init-clock-sigma <v>   Epoch-0 clock bias prior sigma [m]\n"
       << "  --origin-ecef x,y,z      Override WGS-84 ENU anchor origin [m]\n"
       << "  --lever-arm lx,ly,lz     Override body-frame antenna lever arm [m]\n"
+      << "  --lidar-enabled <0|1>    Enable gated SE(3) LiDAR relative-pose factors (default: 0)\n"
+      << "  --lidar-degen-thresh <v> Min Hessian eigenvalue gate threshold (default: 50.0)\n"
       << "  --help                   Show this message\n";
 }
 
@@ -265,6 +269,14 @@ bool parseArgs(int argc, char** argv, CliArgs& args) {
       std::string v;
       if (!needValue(v) || !parseVec3(v, args.lever_arm_body_m)) return false;
       args.has_lever_override = true;
+    } else if (flag == "--lidar-enabled") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.lidar_enabled = (v != "0" && v != "false");
+    } else if (flag == "--lidar-degen-thresh") {
+      std::string v;
+      if (!needValue(v)) return false;
+      args.lidar_degen_thresh = std::stod(v);
     } else {
       std::cerr << "Unknown option: " << flag << "\n";
       return false;
@@ -387,6 +399,17 @@ bool parseCsvTrace(const std::string& path, TraceData& out) {
           m.excluded = (cols[22] == "1" || cols[22] == "true");
         }
         ep.obs.push_back(m);
+      } else if (tag == "LIDAR" && cols.size() >= 12) {
+        auto& ep = findOrCreateEpoch(out.epochs, std::stod(cols[1]));
+        ep.lidar_delta.valid = true;
+        ep.lidar_delta.delta_t_m =
+            Eigen::Vector3d(std::stod(cols[2]), std::stod(cols[3]), std::stod(cols[4]));
+        ep.lidar_delta.delta_q = Eigen::Quaterniond(
+            std::stod(cols[8]), std::stod(cols[5]), std::stod(cols[6]), std::stod(cols[7]));
+        ep.lidar_delta.delta_q.normalize();
+        ep.lidar_delta.lambda_min = std::stod(cols[9]);
+        ep.lidar_delta.sigma_trans_m = std::stod(cols[10]);
+        ep.lidar_delta.sigma_rot_rad = std::stod(cols[11]);
       } else {
         std::cerr << "Warning: ignoring unrecognized/short row at line " << line_no << "\n";
       }
@@ -677,6 +700,8 @@ int main(int argc, char** argv) {
   cfg.use_imu = args.use_imu;
   cfg.use_doppler = args.use_doppler;
   cfg.compute_marginal_covariance = args.compute_cov;
+  cfg.lidar_enabled = args.lidar_enabled;
+  cfg.lidar_degen_threshold = args.lidar_degen_thresh;
   if (args.has_sat_sagnac_override) {
     cfg.sat_pos_is_sagnac = args.sat_pos_is_sagnac;
   } else if (trace.has_sat_frame) {
@@ -800,8 +825,13 @@ int main(int argc, char** argv) {
                 << ",\"num_excluded_fde\":" << est.num_excluded_fde
                 << ",\"num_pr\":" << est.num_pr_factors
                 << ",\"num_doppler\":" << est.num_doppler_factors
-                << ",\"clock_reset\":" << (est.clock_reset_detected ? "true" : "false")
-                << "}\n";
+                << ",\"clock_reset\":" << (est.clock_reset_detected ? "true" : "false");
+      if (cfg.lidar_enabled) {
+        jsonl_out << ",\"lidar_used\":" << (est.lidar_used ? "true" : "false")
+                  << ",\"lidar_degenerate\":" << (est.lidar_degenerate ? "true" : "false")
+                  << ",\"lidar_min_eig\":" << est.lidar_min_eig;
+      }
+      jsonl_out << "}\n";
     }
     ++written;
   }

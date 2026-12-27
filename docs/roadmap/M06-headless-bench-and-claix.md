@@ -33,4 +33,5 @@ MPLCONFIGDIR=/tmp/matplotlib uv run --no-sync python scripts/plot_m06_results.py
 Complete and publish the **20-seed local benchmark** first; the 500-seed CLAIX Slurm array is strictly optional for tightening simulated tail bounds toward $10^{-4}\text{–}10^{-5}$. *(Activated per `D13`; `hpc/` scaffolded below.)*
 
 ## Stretch Goals
-- [ ] Apptainer `.sif` build + `sbatch --array=0-499` sweep on RWTH CLAIX CPU nodes (`hpc/fgo_integrity.def`, `hpc/claix_sweep.sbatch`, and `hpc/README.md` scaffolded).
+- [x] Local **500-seed tail-bound sweep** (`M06.2`, `configs/m06_benchmark_500seed.yaml`): `1,002` jobs (`500` `broadband_jam` + `500` `gradual_pulloff` val-jittered + `2` `I8` probes = **`786,000` real `M3_hybrid` epochs**) executed locally across `18` `taskset -c` pinned cores in `50.1 min` (`failed=0`, `I3=0, I4=0, I5=0, NaN=0`, both `I8` probes bit-identical). `broadband_jam` achieves `98.363%` H-cov / **`0` HMI** (95% upper bound **`7.62e-6` raw / `2.52e-5` IPS `n_eff`**); `gradual_pulloff` achieves `94.259%` H-cov (`1,908` HMI, `5.04e-3` raw upper bound). Plot: `docs/assets/m06_tail_bounds_500seed.svg`.
+- [ ] Optional Apptainer `.sif` build + `sbatch --array=0-499` sweep on RWTH CLAIX CPU nodes (`hpc/` scaffolded; skipped per user direction in favor of local 500-seed workstation sweep).

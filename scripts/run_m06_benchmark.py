@@ -77,7 +77,40 @@ def _build_runner_cmd(
     return cmd
 
 
-def stage_prepare(config_path: Path, repo_root: Path) -> Path:
+def _inject_trace_task(
+    task: tuple[str, str, int, str, str, str, float | None, float | None],
+) -> tuple[tuple[str, str, int], dict[str, Any], dict[str, Any]]:
+    """Worker entrypoint for parallel trace preparation."""
+    from fgo_integrity.interference import InterferenceInjector, load_interference_config
+
+    tier, scenario, use_seed, yaml_path_s, clean_trace_s, trace_abs_s, t_start_ov, t_end_ov = task
+    base_icfg = load_interference_config(Path(yaml_path_s))
+    t_start = base_icfg.t_start_s if t_start_ov is None else float(t_start_ov)
+    t_end = base_icfg.t_end_s if t_end_ov is None else float(t_end_ov)
+    icfg = dataclasses.replace(base_icfg, seed=use_seed, t_start_s=t_start, t_end_s=t_end)
+    trace_abs = Path(trace_abs_s)
+    summary = InterferenceInjector(icfg, seed=use_seed).inject_trace_csv(
+        Path(clean_trace_s), trace_abs
+    )
+    entry = {
+        "seed": use_seed,
+        "attack_start_s": t_start,
+        "attack_end_s": t_end,
+        "mode": icfg.mode,
+        "calibration_source": icfg.calibration_source,
+    }
+    inj_rec = {
+        "tier": tier,
+        "scenario": scenario,
+        "calibration_source": icfg.calibration_source,
+        **summary.to_dict(),
+        "t_start_s": t_start,
+        "t_end_s": t_end,
+    }
+    return (tier, scenario, use_seed), entry, inj_rec
+
+
+def stage_prepare(config_path: Path, repo_root: Path, *, workers: int = 1) -> Path:
     """Generate perturbed traces and ``jobs.jsonl`` manifest."""
     from fgo_integrity.interference import InterferenceInjector, load_interference_config
 
@@ -216,9 +249,52 @@ def stage_prepare(config_path: Path, repo_root: Path) -> Path:
         for variant in variants:
             add_job("tier1", str(scenario), seed_used, variant, trace_rel, t0, t1)
 
-    # Tier 2: 20-seed Monte Carlo sweep.
+    # Tier 2: Monte Carlo sweep (supports explicit `seeds` or `seed_range: [start, stop]`).
     tier2 = cfg["tier2"]
-    seeds = [int(s) for s in tier2["seeds"]]
+    if "seed_range" in tier2:
+        sr = tier2["seed_range"]
+        seeds = list(range(int(sr[0]), int(sr[1])))
+    else:
+        seeds = [int(s) for s in tier2["seeds"]]
+
+    if workers > 1:
+        pending_tasks: list[tuple[str, str, int, str, str, str, float | None, float | None]] = []
+        planned_rel: dict[tuple[str, str, int], str] = {}
+        for sc_entry in tier2["scenarios"]:
+            sc_name = str(sc_entry["name"])
+            jitter = bool(sc_entry.get("jitter_onset", False))
+            yaml_path = interference_dir / f"{sc_name}.yaml"
+            for seed in seeds:
+                key = ("tier2", sc_name, int(seed))
+                if key in trace_cache or key in planned_rel:
+                    continue
+                t_s = (
+                    float(sc_entry["onset_base_s"]) + float(seed) * float(sc_entry["onset_step_s"])
+                    if jitter
+                    else None
+                )
+                t_e = (t_s + float(sc_entry["duration_s"])) if t_s is not None else None
+                trace_rel = f"{cfg['output_dir']}/traces/tier2__{sc_name}__s{int(seed):02d}.csv"
+                planned_rel[key] = trace_rel
+                pending_tasks.append(
+                    (
+                        "tier2",
+                        sc_name,
+                        int(seed),
+                        str(yaml_path),
+                        str(clean_trace_path),
+                        str(repo_root / trace_rel),
+                        t_s,
+                        t_e,
+                    )
+                )
+        if pending_tasks:
+            with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
+                for key, entry, inj_rec in pool.map(_inject_trace_task, pending_tasks):
+                    entry["trace_rel"] = planned_rel[key]
+                    trace_cache[key] = entry
+                    injection_summaries.append(inj_rec)
+
     for sc_entry in tier2["scenarios"]:
         sc_name = str(sc_entry["name"])
         jitter = bool(sc_entry.get("jitter_onset", False))
@@ -522,6 +598,7 @@ def stage_evaluate(
     stanford_atk_t2: dict[str, dict[str, list[Any]]] = {
         v: {"err_h": [], "hpl": []} for v in sorted(ARAIM_VARIANTS)
     }
+    stanford_by_sc: dict[str, dict[str, dict[str, list[Any]]]] = {}
 
     invariant_failures: list[str] = []
     tracked_outputs: list[Path] = [config_path, jobs_path]
@@ -600,6 +677,12 @@ def stage_evaluate(
             if str(job["tier"]) == "tier2" and t_start is not None and t_end is not None:
                 stanford_atk_t2[v]["err_h"].append(series.err_h)
                 stanford_atk_t2[v]["hpl"].append(series.hpl)
+                sc_name_j = str(job["scenario"])
+                sc_bucket = stanford_by_sc.setdefault(sc_name_j, {}).setdefault(
+                    v, {"err_h": [], "hpl": []}
+                )
+                sc_bucket["err_h"].append(series.err_h)
+                sc_bucket["hpl"].append(series.hpl)
                 # Label epochs post-warmup: 1 inside injected attack window, 0 outside.
                 mask_eval = series.t_rel >= warm_up_s
                 labels = (series.t_rel[mask_eval] >= t_start) & (series.t_rel[mask_eval] <= t_end)
@@ -653,7 +736,14 @@ def stage_evaluate(
         "calibration_clean": {},
         "stanford_pooled_clean": {},
         "stanford_pooled_tier2_attacked": {},
+        "stanford_pooled_by_scenario": {},
     }
+    for sc_name_j, var_map in sorted(stanford_by_sc.items()):
+        roc_cal_payload["stanford_pooled_by_scenario"][sc_name_j] = {
+            vv: _pool_stanford_summary(d["err_h"], d["hpl"], al_h_urban, al_h_tight)
+            for vv, d in sorted(var_map.items())
+            if d["err_h"]
+        }
     for v in sorted(ARAIM_VARIANTS):
         if roc_acc[v]["labels"]:
             ss_all = np.concatenate(roc_acc[v]["ss"])
@@ -748,7 +838,7 @@ def main() -> None:
     config_path = args.config if args.config.is_absolute() else repo_root / args.config
 
     if args.stage == "prepare":
-        stage_prepare(config_path, repo_root)
+        stage_prepare(config_path, repo_root, workers=args.workers)
     elif args.stage == "execute":
         cfg_text = config_path.read_text(encoding="utf-8")
         out_dir_rel = "runs/m06_bench"
@@ -768,7 +858,7 @@ def main() -> None:
     elif args.stage == "evaluate":
         stage_evaluate(config_path, repo_root, cleanup_traces=args.cleanup_traces)
     else:
-        jobs_path = stage_prepare(config_path, repo_root)
+        jobs_path = stage_prepare(config_path, repo_root, workers=args.workers)
         stage_execute(
             jobs_path,
             repo_root,

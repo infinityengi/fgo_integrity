@@ -62,6 +62,10 @@ if(BUILD_TESTING)
     add_executable(test_m05_hybrid tests/test_m05_hybrid.cpp)
     target_link_libraries(test_m05_hybrid PRIVATE fgo_integrity_core GTest::gtest_main)
     add_test(NAME test_m05_hybrid COMMAND test_m05_hybrid)
+
+    add_executable(test_lidar_degen tests/test_lidar_degen.cpp)
+    target_link_libraries(test_lidar_degen PRIVATE fgo_integrity_core GTest::gtest_main)
+    add_test(NAME test_lidar_degen COMMAND test_lidar_degen)
   endif()
 
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_factors.cpp")
@@ -72,15 +76,32 @@ if(BUILD_TESTING)
   endif()
 endif()
 
+include(CMakePackageConfigHelpers)
+
 if(FGO_WITH_GTSAM)
   install(TARGETS fgo_integrity_core m02_headless_runner
+    EXPORT fgo_integrity_coreTargets
     ARCHIVE DESTINATION lib
     LIBRARY DESTINATION lib
     RUNTIME DESTINATION bin
   )
 else()
-  install(TARGETS m02_headless_runner
+  install(TARGETS fgo_integrity_core m02_headless_runner
+    EXPORT fgo_integrity_coreTargets
     RUNTIME DESTINATION bin
   )
 endif()
 install(DIRECTORY include/ DESTINATION include)
+install(EXPORT fgo_integrity_coreTargets
+  FILE fgo_integrity_coreTargets.cmake
+  NAMESPACE fgo_integrity_core::
+  DESTINATION lib/cmake/fgo_integrity_core
+)
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/fgo_integrity_coreConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/fgo_integrity_coreConfig.cmake"
+  INSTALL_DESTINATION lib/cmake/fgo_integrity_core
+)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/fgo_integrity_coreConfig.cmake"
+  DESTINATION lib/cmake/fgo_integrity_core
+)

@@ -1,6 +1,6 @@
 # M03 — Jammertest-Calibrated Interference Injector & Optional LiDAR
 
-- **Status:** `mvp-done` (`M03.1` via parametric escape hatch `D11`, `M03.2` complete; `M03.3` optional LiDAR stays `lidar.enabled: false`)
+- **Status:** `mvp-done` (`M03.1` via parametric escape hatch `D11`, `M03.2` complete, `M03.3` optional gated LiDAR `SE(3)` factor verified with `gtest` + `FM1` ablation; default remains `lidar.enabled: false` for bit-identical `I8` baselines)
 - **Depends on:** M02 (does not block M04).
 - **Goal:** Build the observable-level jamming/spoofing injector calibrated from FGI Jammertest 2025 RINEX/SBF logs and optionally integrate loose `KISS-ICP` `SE(3)` relative-pose factors with a Hessian degeneracy gate.
 
@@ -29,5 +29,17 @@
 - Keep `lidar.enabled: false` as a first-class supported mode so LiDAR pointcloud/extrinsics debugging never blocks integrity milestones (`M04`–`M06`).
 - If SBF parsing slows down `jt25` calibration, use the RINEX files + published scenario logs directly (or parametric escape hatch `D11` until raw downloads complete).
 
-## Stretch Goals
-- [ ] `KISS-ICP` degeneracy-gated `SE(3)` factor tested on `UrbanLoco-HK` featureless corridor.
+## Stretch Goals (`M03.3` — Gated `SE(3)` LiDAR Relative-Pose Factor)
+- [x] Hessian minimum-eigenvalue degeneracy gate (`λ_min < 50.0`) + `gtsam::BetweenFactor<Pose3>` implemented in `fgo_integrity_core` (`fusion_engine.{hpp,cpp}`, `m02_headless_runner.cpp --lidar-enabled`), `scripts/extract_kiss_icp_deltas.py` (inline `LIDAR` overlay + optional `kiss-icp` loader), `gtest` `test_lidar_degen` (3/3 PASSED, core 6/6 PASSED), and `pytest tests/test_lidar_degen.py`.
+- [ ] Evaluate on real Velodyne/Ouster scans from `UrbanLoco-HK` featureless corridor (current ablation below uses GT-derived noisy/degenerate simulated LiDAR deltas overlaid on real `UrbanNav-HK Medium-Urban-1` GNSS/IMU, explicitly labeled).
+
+### `FM1 + Gated LiDAR` Ablation (`M3_hybrid`, Real GNSS/IMU + Simulated LiDAR Deltas)
+
+| Mode | H-RMSE | H-med | V-RMSE | HPL med | CovH | Avail @ 15 m | HMI₁₅ | `used / degen` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `lidar=0` (GNSS/IMU only) | 5.92 m | 4.16 m | 12.93 m | 10.58 m | 96.7% | 78.4% | 0 | 0 / 0 |
+| `lidar=1` healthy (`σ=0.12 m`) | **5.01 m** | **3.60 m** | 9.35 m | 6.69 m | 90.2% | **95.8%** | **0** | 785 / 0 |
+| `lidar=1` degen **gated** (`λ_min<50`) | **5.17 m** | **3.61 m** | **8.54 m** | 6.76 m | 88.7% | **91.7%** | **0** | 724 / 61 |
+| `lidar=1` degen **ungated** (`thresh=0`) | 182.72 m | 7.25 m | 35.17 m | 10.22 m | 50.3% | 74.0% | 139 | 785 / 0 |
+
+*Honest note:* Adding `σ=0.12 m` relative LiDAR constraints without re-calibrating split-conformal `s_h` tightens `HPL med` (`10.58 -> 6.69 m`) and boosts availability (`78.4 -> 95.8%`) while slightly lowering raw `CovH` (`96.7 -> 88.7–90.2%`); re-calibration is needed whenever sensor configuration changes. All 4 runs passed `I3/I4/I5/NaN` invariants (`inv=True`).

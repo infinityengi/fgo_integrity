@@ -1,6 +1,6 @@
 # `SPEC.md` — Authoritative Technical Specification (`fgo_integrity`)
 
-> **Precedence:** This specification incorporates all **7 critical errata** from [`deep_research/02_blueprint_review_errata_and_data_plan.md`](deep_research/02_blueprint_review_errata_and_data_plan.md) and overrides `deep_research/01_blueprint_v1.md` wherever they differ.
+> **Precedence:** This specification incorporates all **7 critical pre-build errata** and is the authoritative mathematical contract for `fgo_integrity`. (Pre-public cleanup untracked archived `deep_research/` notes from the repository.)
 
 ---
 

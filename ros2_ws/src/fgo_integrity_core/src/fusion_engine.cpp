@@ -407,6 +407,35 @@ FusionEstimate BatchFixedLagFusionEngine::addGnssEpoch(const GnssEpochInput& epo
     const auto clk_noise = gtsam::noiseModel::Gaussian::Covariance(Q_clk);
     new_factors.emplace_shared<ClockBetweenFactor>(clockKey(prev_idx), c_k, dt_epoch, clk_noise);
     impl_->force_next_clock_reset = false;
+
+    // Optional LiDAR SE(3) relative-pose factor with Hessian degeneracy gate (M03.3).
+    // When lidar_enabled == false, zero factors are added (bit-identical I8).
+    if (impl_->cfg.lidar_enabled && epoch.lidar_delta.valid) {
+      const double lam = epoch.lidar_delta.lambda_min;
+      est.lidar_min_eig = lam;
+      if (!std::isfinite(lam) || lam < impl_->cfg.lidar_degen_threshold) {
+        est.lidar_degenerate = true;
+        est.lidar_used = false;
+      } else {
+        const double st = std::max(epoch.lidar_delta.sigma_trans_m > 0.0
+                                       ? epoch.lidar_delta.sigma_trans_m
+                                       : impl_->cfg.lidar_default_trans_sigma_m,
+                                   1.0e-4);
+        const double sr = std::max(epoch.lidar_delta.sigma_rot_rad > 0.0
+                                       ? epoch.lidar_delta.sigma_rot_rad
+                                       : impl_->cfg.lidar_default_rot_sigma_rad,
+                                   1.0e-4);
+        Eigen::Matrix<double, 6, 1> lidar_sigmas;
+        lidar_sigmas << sr, sr, sr, st, st, st;
+        const gtsam::Pose3 delta_pose(
+            gtsam::Rot3(epoch.lidar_delta.delta_q.normalized().toRotationMatrix()),
+            epoch.lidar_delta.delta_t_m);
+        new_factors.emplace_shared<gtsam::BetweenFactor<gtsam::Pose3>>(
+            poseKey(prev_idx), x_k, delta_pose, gtsam::noiseModel::Diagonal::Sigmas(lidar_sigmas));
+        est.lidar_used = true;
+        est.lidar_degenerate = false;
+      }
+    }
   }
 
   // Approximate antenna ECEF position for Sagnac transit time.

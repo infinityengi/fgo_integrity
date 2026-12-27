@@ -22,6 +22,7 @@ ros2_ws/install/
 ros2_ws/log/
 runs/
 HANDOFF.md
+deep_research/
 
 # Local PDFs & datasets (NEVER commit raw data or copyrighted PDFs)
 papers/pdfs/*.pdf

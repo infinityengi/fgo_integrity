@@ -66,7 +66,32 @@
 - **Clean trajectory Gaussian NLL:** `M3_hybrid` improves horizontal NLL **187×** (`1,943.00 -> 10.38`) and vertical NLL **502×** (`2,562.54 -> 5.10`) relative to nominal `M2_araim`, while lowering `ECE_H` (`0.774 -> 0.501`) and `ECE_V` (`0.713 -> 0.354`).
 - **Honest ROC finding:** On pooled Tier 2 runs (`14,870` attacked vs `47,210` clean epochs), normalized post-fit residual statistics yield `AUC = 0.470` (`max_ss_ratio`) / `0.403` (`chi2_stat`) for `M3_hybrid` versus `0.595` / `0.566` for `M2_araim`. Because `M3_hybrid` dynamically inflates per-satellite $\hat{\sigma}_i$ on jammed/corrupted measurements, normalized residuals shrink even while position accuracy and PL bounding improve dramatically — indicating that standalone attack classification should fuse $\hat{\sigma}_i$/`HPL` inflation with `SS` ratios rather than relying on `chi2` alone.
 
-### 5. Reproducing M06 Locally
+### 5. Local 500-Seed Tail-Bound Sweep (`M06.2` · `1,002` Jobs / `786,000` Epochs)
+
+![M06.2 500-Seed Tail Bounds](assets/m06_tail_bounds_500seed.svg)
+
+Executed locally across `18` `taskset -c` pinned CPU cores in `50.1 min` (`failed=0`, `I3=0`, `I4=0`, `I5=0`, `NaN=0`, both `I8` repeat probes bit-identical on `.jsonl`/`.tum` SHA-256 — `broadband_jam s00` matches `M06.1` byte-for-byte: `e0c4fa6180a6...`).
+
+| Scenario (`M3_hybrid`, `n=500`) | `n_ep` (IPS `n_eff`) | H-RMSE `[95% CI]` (p95) | CovH (`n_eff` 95% CP) | Avail / HMI₁₅ | 95% Upper HMI Bound (raw / `n_eff`) | Delay `[95% CI]` |
+| :--- | ---: | :---: | :---: | :---: | :---: | :---: |
+| `broadband_jam` | 393,000 (118,651) | 6.451 `[6.414, 6.489]` (7.232 m) | 98.363% (`[98.289, 98.434]%`) | 64.62% / **0** | **`7.62e-6` / `2.52e-5`** | 40.26 `[37.44, 43.09]` s |
+| `gradual_pulloff` (val-jittered) | 393,000 (28,911) | 6.886 `[6.855, 6.917]` (7.474 m) | 94.259% (`[93.984, 94.524]%`) | 76.94% / 1,908 | `5.04e-3` / `5.58e-3` | 15.80 `[13.75, 17.85]` s |
+| **Pooled (`1,000` runs)** | **786,000 (65,449)** | — | **96.311%** (`[96.163, 96.454]%`) | 70.78% / 1,908 | `2.52e-3` (raw) | — |
+
+*Honest ROC & availability note:* `0.00%` tight `AL_H=3 m` availability across all 1,000 runs; pooled residual ROC (`150,550` atk vs `625,450` clean) confirms `max_ss_ratio AUC = 0.4994`, `chi2_stat AUC = 0.4481` under dynamic σ-inflation.
+
+### 6. `M03.3` `FM1 + Gated LiDAR` Ablation (Simulated LiDAR Deltas over Real GNSS/IMU)
+
+No raw Velodyne `.bag` is stored on disk; relative `SE(3)` `LIDAR` rows are GT-derived with deterministic noise (`σ_t=0.12 m`, `σ_r=0.015 rad`) and a `[200, 260] s` corridor-degeneracy fault (`λ_min=5.0`, `+8 m/s` drift bias) overlaid on real `UrbanNav-HK Medium-Urban-1` `fm_coordinated_slow_pulloff` (`M3_hybrid`).
+
+| Mode | H-RMSE | H-med | V-RMSE | HPL med | CovH | Avail @ 15 m | HMI₁₅ | `used / degen` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `lidar=0` (GNSS/IMU only) | 5.92 m | 4.16 m | 12.93 m | 10.58 m | 96.7% | 78.4% | 0 | 0 / 0 |
+| `lidar=1` healthy | **5.01 m** | **3.60 m** | 9.35 m | 6.69 m | 90.2% | **95.8%** | **0** | 785 / 0 |
+| `lidar=1` degen **gated** (`λ_min<50`) | **5.17 m** | **3.61 m** | **8.54 m** | 6.76 m | 88.7% | **91.7%** | **0** | 724 / 61 |
+| `lidar=1` degen **ungated** (`thresh=0`) | 182.72 m | 7.25 m | 35.17 m | 10.22 m | 50.3% | 74.0% | 139 | 785 / 0 |
+
+### 7. Reproducing M06 Locally
 
 ```bash
 uv run --no-sync python scripts/run_m06_benchmark.py --config configs/m06_benchmark.yaml --stage prepare

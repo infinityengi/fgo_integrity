@@ -1,0 +1,11 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Eigen3 REQUIRED)
+
+if(@FGO_WITH_GTSAM@)
+  find_dependency(GTSAM REQUIRED)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/fgo_integrity_coreTargets.cmake")
+check_required_components(fgo_integrity_core)

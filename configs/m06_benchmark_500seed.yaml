@@ -1,0 +1,54 @@
+# M06.2 Local 500-Seed Tail-Bound Sweep on 20-core Workstation
+# Clean-room Apache-2.0 benchmark configuration (no raw data committed, Invariant I6).
+# Total: 2 scenarios x 500 seeds x 1 variant (m3_hybrid) + 2 I8 repeat probes = 1,002 runs (786,000 real epochs).
+version: 1
+name: m06_urbannav_hk_medium_500seed
+output_dir: runs/m06_500seed
+
+inputs:
+  clean_trace: data/mcap/urbannav_hk_medium/m02_trace.csv
+  gt_tum: data/mcap/urbannav_hk_medium/gt_enu.tum
+  interference_dir: configs/interference
+  hybrid_config: configs/m05_hybrid.yaml
+  hybrid_model: artifacts/models/uncert_ublox_mit.onnx
+  runner_bin: ros2_ws/build/fgo_integrity_core/m02_headless_runner
+
+variants:
+  - m3_hybrid
+
+eval:
+  max_dt_s: 0.05
+  val_window_s: [145.0, 360.0]
+  warm_up_s: 10.0
+  al_h_urban_m: 15.0
+  al_h_tight_m: 3.0
+  al_v_urban_m: 15.0
+  al_v_tight_m: 5.0
+
+tier1_scenarios: []
+
+tier2:
+  seed_range: [0, 500]
+  scenarios:
+    - name: broadband_jam
+      jitter_onset: false
+    - name: gradual_pulloff
+      # Deterministic seed-jittered onset strictly inside out-of-sample val [145, 360] s:
+      # t_start_s = 150.0 + seed * 0.1  in [150.0, 199.9] s
+      # t_end_s   = t_start_s + 150.0   in [300.0, 349.9] s
+      jitter_onset: true
+      onset_base_s: 150.0
+      onset_step_s: 0.1
+      duration_s: 150.0
+
+tier3_failure_modes: []
+
+repeatability_probes:
+  - tier: tier2
+    scenario: broadband_jam
+    seed: 0
+    variant: m3_hybrid
+  - tier: tier2
+    scenario: gradual_pulloff
+    seed: 0
+    variant: m3_hybrid

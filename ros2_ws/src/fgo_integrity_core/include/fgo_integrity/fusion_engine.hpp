@@ -90,6 +90,12 @@ struct FusionConfig {
   HybridModelConfig hybrid{};
   bool enforce_pl_floor{true};  // Guarantee HPL_M3 >= HPL_floor, VPL_M3 >= VPL_floor (I3)
 
+  // Optional LiDAR relative-pose factor & Hessian degeneracy gate (M03.3)
+  bool lidar_enabled{false};
+  double lidar_degen_threshold{50.0};
+  double lidar_default_trans_sigma_m{0.15};
+  double lidar_default_rot_sigma_rad{0.02};
+
   // BatchFixedLagSmoother / Levenberg-Marquardt parameters
   int max_batch_iterations{12};
   double relative_error_tol{1.0e-5};
@@ -127,6 +133,16 @@ struct GnssSatMeasurement {
   bool excluded{false};
 };
 
+/// Optional relative SE(3) LiDAR odometry delta (e.g. KISS-ICP) with degeneracy metric.
+struct LidarDeltaMeasurement {
+  bool valid{false};
+  Eigen::Vector3d delta_t_m{Eigen::Vector3d::Zero()};
+  Eigen::Quaterniond delta_q{Eigen::Quaterniond::Identity()};
+  double lambda_min{0.0};
+  double sigma_trans_m{0.15};
+  double sigma_rot_rad{0.02};
+};
+
 /// All GNSS measurements and optional initialization hint for one keyframe epoch.
 struct GnssEpochInput {
   double timestamp_s{0.0};
@@ -140,6 +156,8 @@ struct GnssEpochInput {
 
   bool has_gyro_sample{false};
   Eigen::Vector3d gyro_body_radps{Eigen::Vector3d::Zero()};
+
+  LidarDeltaMeasurement lidar_delta{};
 };
 
 /// Estimated keyframe state in the local ENU frame anchored at `origin_ecef_m`.
@@ -177,6 +195,11 @@ struct FusionEstimate {
   bool available{false};
   bool bias_frozen{false};
   std::size_t num_excluded_fde{0};
+
+  // Optional LiDAR relative-pose factor telemetry (M03.3)
+  bool lidar_used{false};
+  bool lidar_degenerate{false};
+  double lidar_min_eig{0.0};
 };
 
 /// WGS-84 ENU -> ECEF rotation matrix at `origin_ecef_m` (Bowring approximation).

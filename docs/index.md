@@ -16,7 +16,11 @@
 
 - **Clean (`zero_attack`):** `M3_hybrid` **`5.92 m` H-RMSE** (`96.69%` H / `97.5%` V cov, `0` HMI @ `AL_H = 15 m`, **`187×` lower `NLL_H`**) vs `M1_robust` `7.11 m`, `M2_araim` `16.59 m` (`4.20%` cov, `219` HMI), `M0_l2` `23.37 m`.
 - **Pooled 20-seed attacked (`62,880` epochs, IPS `n_eff = 5,951`):** `M3_hybrid` **`97.66%` H-coverage** (`[97.24, 98.03]%`, **`75` HMI**) vs `M2_araim` `5.13%` (`19,923` HMI).
-- **Hard invariants:** `I3=0, I4=0, I5=0, NaN=0` across all `364` evaluated runs; both `I8` repeatability probes match bit-for-bit on SHA-256.
+- **Hard invariants:** `I3=0, I4=0, I5=0, NaN=0` across all `364` (`M06.1`) + `1,000` (`M06.2` 500-seed) evaluated runs; all `I8` repeatability probes match bit-for-bit on SHA-256.
+- **500-seed local tail bounds (`M06.2`, `786,000` `M3_hybrid` epochs):** `broadband_jam` `98.36%` H-cov / **`0` HMI** (95% upper HMI bound **`7.62e-6` raw / `2.52e-5` IPS `n_eff`**); `gradual_pulloff` `94.26%` H-cov (`1,908` HMI).
+- **Gated LiDAR (`M03.3`) & ROS 2 Jazzy node (`fgo_integrity_ros`):** `λ_min < 50` degeneracy gate rejects `61/61` corrupt epochs (`5.17 m`, `0` HMI vs `182.72 m` / `139` HMI ungated); `rclcpp_lifecycle` wrapper passes `colcon build` & `ctest`.
+
+![M06.2 Local 500-Seed Tail Bounds](assets/m06_tail_bounds_500seed.svg)
 
 ## System Architecture
 

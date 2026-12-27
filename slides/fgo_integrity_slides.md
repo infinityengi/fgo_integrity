@@ -100,11 +100,11 @@ size: 16:9
 
 ---
 
-## 10. Clean-Room Engineering & Next Steps
+## 10. `v1.0.0` Clean-Room Verification & Next Steps
 
-- **Verified Invariants:** All `364` evaluated runs pass **`I3=0, I4=0, I5=0, NaN=0`**; both **`I8`** repeat probes match bit-for-bit on SHA-256.
-- **License Audit (`I6`, `I7`):** `scripts/audit_licenses.py` enforces Apache-2.0, zero GPL/quarantined imports, and zero committed raw data/binaries.
-- **M07 Deliverables:** Real-data SVGs, replay GIF (`< 2 MB`), 6-p IEEE report, 10-p slides, 75 s MP4 reel, Rerun JSON bundle.
-- **Next Steps:** Unlock held-out Mong Kok (`I6`), ingest raw FGI Jammertest 2025 SBF/RINEX, optional `KISS-ICP` LiDAR (`FM1`), optional 500-seed CLAIX Slurm sweep (`hpc/`).
+- **Verified Invariants:** `M06.1` (`364` runs) + `M06.2` local 500-seed sweep (`1,000` runs / `786,000` epochs) pass **`I3=0, I4=0, I5=0, NaN=0`**; all `I8` probes match SHA-256 bit-for-bit.
+- **500-Seed Tail Bounds (`M06.2`):** `broadband_jam` `0` HMI (`7.62e-6` raw / `2.52e-5` IPS `n_eff` 95% upper bound); `gradual_pulloff` `94.26%` cov (`1,908` HMI).
+- **Gated LiDAR (`M03.3`) & ROS 2 Node:** `λ_min < 50` rejects `61/61` corrupt epochs (`5.17 m`, `0` HMI vs `182.72 m` ungated); `fgo_integrity_ros` lifecycle node passes `colcon build` & `ctest`.
+- **Clean-Room Release (`v1.0.0`):** `scripts/audit_licenses.py --check-public-ready` passes (`0` `I6`/`I7` violations, `deep_research/` untracked). Next: unlock Mong Kok (`I6`), raw Jammertest SBF/RINEX, real `UrbanLoco-HK` LiDAR.
 
 **`github.com/infinityengi/fgo_integrity` · `infinityengi.github.io/fgo_integrity`**

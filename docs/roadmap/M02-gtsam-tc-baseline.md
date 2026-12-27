@@ -29,4 +29,4 @@
 If `IncrementalFixedLagSmoother` marginal caching misbehaves after clock resets or factor removals, run **`gtsam::BatchFixedLagSmoother`** over the 10 s window first—same interface, deterministic relinearization, optimize speed later.
 
 ## Stretch Goals
-- [ ] Live ROS 2 Jazzy composable lifecycle node replay (`fgo_integrity_ros`).
+- [x] Live ROS 2 Jazzy composable lifecycle node replay (`fgo_integrity_ros`). *(Implemented `ros2_ws/src/fgo_integrity_ros/src/fgo_integrity_node.cpp` wrapping `BatchFixedLagFusionEngine` with `fgo_integrity_msgs` publishers and `configure -> activate -> deactivate -> cleanup` lifecycle transitions; `colcon build` + `ctest` `test_lifecycle_node` 1/1 PASSED in `0.43 s` inside `fgo_integrity:dev`.)*
