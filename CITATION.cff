@@ -8,8 +8,8 @@ authors:
 repository-code: "https://github.com/infinityengi/fgo_integrity"
 url: "https://infinityengi.github.io/fgo_integrity/"
 license: "Apache-2.0"
-version: "1.0.0"
-date-released: "2026-12-27"
+version: "1.1.0"
+date-released: "2026-12-28"
 keywords:
   - gnss
   - factor-graph
