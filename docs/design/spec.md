@@ -4,7 +4,7 @@
 
 ## Key Corrections Over v1.0 Blueprint
 
-All 7 implementation issues caught in the pre-build review (`deep_research/02_blueprint_review_errata_and_data_plan.md`) are locked into `SPEC.md`:
+All 7 critical implementation issues caught in the pre-build review are locked into `SPEC.md`:
 
 1. **GTSAM `Pose3` right-tangent Jacobian** (`[rot(3), trans(3)]` body-frame order) including the lever-arm cross product `-[l^b]_x`, plus the **Sagnac range-rate term** in Doppler.
 2. **Clean ablation separation** — `M1_robust` (Barron/Cauchy IRLS) is evaluated separately from `M2_araim` and `M3_hybrid` (pure L2 Gaussian factors + hard exclusion) so Woodbury downdating remains mathematically exact and positive-definite.

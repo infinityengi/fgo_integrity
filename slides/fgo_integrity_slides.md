@@ -63,10 +63,10 @@ size: 16:9
 ## 6. Real-Data Benchmark Setup (`M06`)
 
 - **Dataset:** `UrbanNav-HK Medium-Urban-1` (Tsim Sha Tsui, 786 epochs, u-blox F9P + Xsens IMU, NovAtel SPAN-CPT GT).
-- **Splits & Geofence (`I6`):** `cal [10,130]s` / `val [145,360]s` (intra-route temporal holdout) / `train [375,786]s`; Mong Kok locked in `test` (`min 700.06 m ≥ 500 m`).
+- **Splits & Geofence (`I6`):** `cal [10,130]s` / `val [145,360]s` (intra-route temporal holdout) / `train [375,786]s`; Mong Kok locked in `test` (bbox `700.06 m` / exact GT min `1,610.18 m ≥ 500 m`).
 - **366-Job Sweep:** Tier 1 (`8×4 = 32`) + Tier 2 (`4×20×4 = 320`) + Tier 3 Failure Modes (`3×4 = 12`) + 2 `I8` repeatability probes.
 - **oneTBB Pinning (`D13`):** `taskset -c` cut `load1` from `192 → 18.1` (`failed = 0`; pure NumPy+SciPy stats).
-- **Disclosure (`D11`, `D18`):** `jt25_*` profiles labeled `parametric_escape_hatch` (closed in `D16`); clean-room `liblz4` streaming (`I7`) converts real GVINS `complex_environment.bag` (`17G → 22.6 MiB` `.mcap`, `ros2 bag info` PASS, SPP `med_h = 2.81 m`).
+- **Disclosure (`D11`, `D18`, `D20`):** `jt25_*` profiles closed empirically in `D16`; clean-room `liblz4` streaming (`I7`) verifies GVINS `sports_field.bag` (`22.0 GB → 17.6 MiB`, open-sky SPP **`1.80 m` med / `2.08 m` RMSE PASS**) & `complex_environment.bag` (`17G → 22.6 MiB`, `2.81 m` med).
 
 ---
 
@@ -107,6 +107,6 @@ size: 16:9
 - **Real FGI Jammertest 2025 (`1.4.6`/`3.1.3`/`2.2.5`, live RF):** `M3_hybrid` **`0` HMI** (`0.0%` avail); `M2_araim` crashes on `1.4.6` (`22→1` sat) & emits `445`/`1,088` HMI.
 - **Tokyo Odaiba Zero-Shot (`--use-imu 0`):** `M3` `8.78 m` H-RMSE, **`99.4%` H-cov**, **`0` HMI₁₅** (vs `M2` `13.86 m` / `48` HMI).
 - **Multi-Canyon & Real LiDAR (`D17`):** Whampoa (`min=704.04 m` `I6`) clean `M3` `7.90 m` / `91.4%` CovH / `49` vs `482` HMI₁₅ (`jt25`: `95.0%` CovAtk, `6` vs `336` HMI₁₅); Shinjuku `M3` `12.71 m` / `97.9%` CovH / `0` vs `160` HMI₁₅; real Velodyne HDL-32E (`467/467` scans, `r=0.997`) `32.83 → 10.65 m` (`Av15 6.0% → 42.1%`, honest `HMI₁₅ 0 → 8`), gated `11.09 m` (`54/54` rej) vs ungated `52.34 m`.
-- **Release (`v1.0.0`, Apache-2.0):** `M03`/`M05`/`M06` **`verified`**, `M00`/`M01`/`M04`/`M07` `mvp-done`, `M02` `in-progress`; `M03.3` gated LiDAR (`λ_min<50`) + `fgo_integrity_ros` tested; `audit_licenses.py --check-public-ready` PASS (`0` `I6`/`I7`).
+- **Release (`v1.0.0`, Apache-2.0):** `M01`/`M03`/`M05`/`M06` **`verified`**, `M00`/`M04`/`M07` `mvp-done`, `M02` `in-progress`; `M03.3` gated LiDAR (`λ_min<50`) + `fgo_integrity_ros` tested; `audit_licenses.py --check-public-ready` PASS (`0` `I6`/`I7`).
 
 **`github.com/infinityengi/fgo_integrity` · `infinityengi.github.io/fgo_integrity`**

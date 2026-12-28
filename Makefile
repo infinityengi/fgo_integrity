@@ -1,7 +1,7 @@
 .PHONY: sync verify-host demo assets docs docker-build clean
 
 sync:
-	uv sync --extra dev --extra viz --extra docs
+	uv sync --extra dev --extra viz --extra data --extra docs
 
 verify-host:
 	uv run --no-sync ruff check .

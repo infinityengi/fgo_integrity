@@ -63,7 +63,7 @@
 ![M06 ROC and Calibration](assets/m06_roc_calibration.svg)
 
 - **Clean trajectory Gaussian NLL:** `M3_hybrid` improves horizontal NLL **187×** (`1,943.00 -> 10.38`) and vertical NLL **502×** (`2,562.54 -> 5.10`) relative to nominal `M2_araim`, while lowering `ECE_H` (`0.774 -> 0.501`) and `ECE_V` (`0.713 -> 0.354`).
-- **Honest ROC finding:** On pooled Tier 2 runs (`14,870` attacked vs `47,210` clean epochs), normalized post-fit residual statistics yield `AUC = 0.470` (`max_ss_ratio`) / `0.403` (`chi2_stat`) for `M3_hybrid` versus `0.595` / `0.566` for `M2_araim`. Because `M3_hybrid` dynamically inflates per-satellite $\hat{\sigma}_i$ on jammed/corrupted measurements, normalized residuals shrink even while position accuracy and PL bounding improve dramatically — indicating that standalone attack classification should fuse $\hat{\sigma}_i$/`HPL` inflation with `SS` ratios rather than relying on `chi2` alone.
+- **Honest ROC finding:** On pooled Tier 2 runs (`14,870` attacked vs `47,210` clean epochs), normalized post-fit residual statistics yield `AUC = 0.470` (`max_ss_ratio`) / `0.402` (`chi2_stat`) for `M3_hybrid` versus `0.595` / `0.566` for `M2_araim`. Because `M3_hybrid` dynamically inflates per-satellite $\hat{\sigma}_i$ on jammed/corrupted measurements, normalized residuals shrink even while position accuracy and PL bounding improve dramatically — indicating that standalone attack classification should fuse $\hat{\sigma}_i$/`HPL` inflation with `SS` ratios rather than relying on `chi2` alone.
 
 ### 5. Local 500-Seed Tail-Bound Sweep (`M06.2` · `1,002` Jobs / `786,000` Epochs)
 
@@ -196,12 +196,18 @@ Per `SPEC.md` §5 and `D5`, Adaptive Conformal Inference (Gibbs & Candès 2021; 
 
 *Diagnostic takeaway:* Offline ACI quantifies how much scale inflation (`p95_s = 4.25–6.01` H, `10.00` V cap) would be required to recover ~94–95% empirical coverage under unseen urban canyon severity, confirming that the frozen TST scale drop on Mong Kok (`71.54%` H) is driven by spatial exchangeability shift rather than an estimator failure.
 
+#### (e) Real GVINS Streaming & Open-Sky SPP Verification (`M01` `verified`, `D18`/`D20`)
+
+Clean-room `liblz4` chunk-indexed streaming (`src/fgo_integrity/gvins.py`, `scripts/gvins2mcap.py`, zero GPL `gnss_comm` code `I7`) converts both real GVINS bags with `ros2 bag info -s mcap` PASS in `fgo_integrity:dev`:
+- **`sports_field.bag` (`22.0 GB` → `17.6 MiB`, `D20`, open-sky):** `2,574` GPS+Galileo epochs (`2,574/2,574` converged, `0` clock jumps), `47,035` IMU samples, `2,664/2,664` (`100%`) RTK-Fixed GT; standard `15°` SPP (`n=2,173` matched) achieves **`med_h=1.80 m`**, **`rmse_h=2.08 m`**, **`p95_h=2.45 m`**, `rmse_3d=3.12 m`, `max_h=9.18 m`, **`passed_3m_gate=true`** (`10°` check: `1.64 m` med / `1.94 m` RMSE, `passed_3m_gate=true`), promoting `M01.1` and `M01` to `verified`.
+- **`complex_environment.bag` (`17G` → `22.6 MiB`, `D18`, mixed corridor):** `3,190` epochs (`0` clock jumps), `61,159` IMU samples, `2,567/3,237` (`79.3%`) RTK-Fixed GT; `15°` SPP (`n=2,256` matched) achieves **`med_h=2.81 m`**, `rmse_h=10.08 m`, `p95_h=15.54 m`, `max_h=274.82 m` (honest indoor/corridor tail).
+
 ---
 
 ## Part II — Synthetic Verification Results (`M00`)
 
 !!! note "Honest Scope"
-    All plots below come from the pure-Python analytical simulation in `src/fgo_integrity/synthetic_sim.py`. They verify the **mathematics and software invariants** (`I2`, `I3`, `I4`, `I5`, `I8`) ahead of real UrbanNav-HK and FGI Jammertest 2025 evaluations (`M01–M06`).
+    All plots below come from the pure-Python analytical simulation in `src/fgo_integrity/synthetic_sim.py`. They verify the **mathematics and software invariants** (`I2`, `I3`, `I4`, `I5`, `I8`) prior to the real-data evaluations in Part I.
 
 ## 1. Gradual Velocity-Matched Spoofing Pull-Off (Seed 42)
 
@@ -217,7 +223,7 @@ Per `SPEC.md` §5 and `D5`, Adaptive Conformal Inference (Gibbs & Candès 2021; 
 
 ![2-panel synthetic Stanford diagram preview](assets/stanford_synthetic_preview.svg)
 
-25 independent synthetic seeds (2,000 total epochs) illustrating the Stanford zone layout (`Nominal`, `Unavailable`, `MI`, `HMI`) that `M06` will populate using real UrbanNav-HK & Jammertest-calibrated runs.
+25 independent synthetic seeds (2,000 total epochs) illustrating the Stanford zone layout (`Nominal`, `Unavailable`, `MI`, `HMI`) populated with real-data runs in Part I.
 
 ## 3. Reproducing Locally
 

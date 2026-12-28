@@ -180,6 +180,7 @@ def main() -> int:
     ax_c.set_xticks(xc)
     ax_c.set_xticklabels(cities, fontsize=8.5)
     ax_c.set_ylabel("Clean H-RMSE (m)")
+    ax_c.set_ylim(0.0, 36.0)
     ax_c.set_title(
         "(c) Cross-City Zero-Shot Transfer\nClean H-RMSE (bars) & CovH (markers)", fontsize=10
     )
@@ -188,13 +189,13 @@ def main() -> int:
     ax_c2 = ax_c.twinx()
     ax_c2.plot(xc - wc / 2, m2_cov, "o", color="#004C7A", ms=6, label="M2 CovH (%)")
     ax_c2.plot(xc + wc / 2, m3_cov, "s", color="#005A40", ms=6, label="M3 CovH (%)")
-    ax_c2.axhline(95.0, color="#666666", ls=":", lw=1.0)
+    ax_c2.axhline(95.0, color="#666666", ls=":", lw=1.0, label="95% target")
     ax_c2.set_ylabel("Horizontal Coverage (%)", color="#333333")
-    ax_c2.set_ylim(0.0, 108.0)
+    ax_c2.set_ylim(0.0, 122.0)
 
     hc1, lc1 = ax_c.get_legend_handles_labels()
     hc2, lc2 = ax_c2.get_legend_handles_labels()
-    ax_c.legend(hc1 + hc2, lc1 + lc2, loc="upper left", fontsize=7.0, ncol=2, frameon=True)
+    ax_c.legend(hc1 + hc2, lc1 + lc2, loc="upper left", fontsize=6.6, ncol=2, frameon=True)
 
     fig.tight_layout(w_pad=2.0)
     OUT_SVG.parent.mkdir(parents=True, exist_ok=True)

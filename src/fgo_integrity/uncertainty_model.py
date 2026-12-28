@@ -314,7 +314,7 @@ def serialize_mlp_to_onnx_bytes(
     model_parts = [
         _pb_int(1, 8),
         _pb_str(2, "fgo_integrity"),
-        _pb_str(3, "0.1.0"),
+        _pb_str(3, "1.0.0"),
         _pb_str(4, "ai.fgo_integrity"),
         _pb_int(5, 1),
         _pb_str(6, doc_string),

@@ -101,6 +101,7 @@ def make_ablation_matrix_svg(
         [SCENARIO_SHORT.get(s, s) for s in scenarios_present], rotation=24, ha="right"
     )
     ax1.set_ylabel("Horizontal ATE RMSE [m]")
+    ax1.set_ylim(0.0, 29.0)
     ax1.set_title("(a) Tier 1 Canonical Matrix (Full Route)")
     ax1.legend(loc="upper left", ncol=2, fontsize=7.5)
 

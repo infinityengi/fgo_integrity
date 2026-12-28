@@ -148,7 +148,7 @@ def main() -> int:
     ax_b.set_xticks(xc)
     ax_b.set_xticklabels(cities, fontsize=7.6)
     ax_b.set_ylabel("Clean H-RMSE (m)")
-    ax_b.set_ylim(0, 36)
+    ax_b.set_ylim(0, 42)
     ax_b.set_title(
         "(b) 5-Route Zero-Shot Transfer\nClean H-RMSE (bars) & CovH (markers)",
         fontsize=9.8,
@@ -158,13 +158,13 @@ def main() -> int:
     ax_b2 = ax_b.twinx()
     ax_b2.plot(xc - wc / 2, m2_cov, "o", color="#004C7A", ms=5.5, label="M2 CovH (%)")
     ax_b2.plot(xc + wc / 2, m3_cov, "s", color="#005A40", ms=5.5, label="M3 CovH (%)")
-    ax_b2.axhline(95.0, color="#666666", ls=":", lw=1.0)
+    ax_b2.axhline(95.0, color="#666666", ls=":", lw=1.0, label="95% target")
     ax_b2.set_ylabel("Horizontal Coverage (%)", color="#333333")
-    ax_b2.set_ylim(0.0, 108.0)
+    ax_b2.set_ylim(0.0, 124.0)
 
     hb1, lb1 = ax_b.get_legend_handles_labels()
     hb2, lb2 = ax_b2.get_legend_handles_labels()
-    ax_b.legend(hb1 + hb2, lb1 + lb2, loc="upper left", fontsize=6.8, ncol=2, frameon=True)
+    ax_b.legend(hb1 + hb2, lb1 + lb2, loc="upper left", fontsize=6.4, ncol=2, frameon=True)
 
     # --- Panel (c): Real Velodyne HDL-32E ICP + lambda_min gate ablation ---
     vl_specs = [

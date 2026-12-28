@@ -98,7 +98,7 @@ def make_tail_bounds_svg(bench_dir: Path, out_svg: Path) -> None:
     ax2.set_xlabel("Cumulative Number of Seeds (N)")
     ax2.set_ylabel("95% One-Sided Upper HMI Rate Bound (AL_H = 15 m)")
     ax2.set_title("(b) Empirical Tail-Bound Tightening (Raw vs. IPS n_eff)")
-    ax2.legend(loc="upper right", fontsize=7.2)
+    ax2.legend(loc="lower left", fontsize=7.2)
 
     fig.suptitle(
         "M06.2 Local 500-Seed Sweep — Real UrbanNav-HK Medium-Urban-1 (786,000 M3_hybrid Epochs)",

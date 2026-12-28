@@ -47,14 +47,16 @@ def build_error_hpl_delay_svg(data: M07DataBundle, out_svg: Path) -> None:
         if v not in data.pulloff_series:
             continue
         s = data.pulloff_series[v]
-        lw = 1.6 if v == "m3_hybrid" else 1.05
-        alpha = 0.95 if v in {"m0_l2", "m3_hybrid"} else 0.72
+        color = "#004D38" if v == "m3_hybrid" else VARIANT_COLORS[v]
+        lw = 1.45 if v == "m3_hybrid" else 1.05
+        alpha = 0.98 if v == "m3_hybrid" else (0.90 if v == "m0_l2" else 0.72)
         ax1.plot(
             s.t_rel,
             s.err_h,
-            color=VARIANT_COLORS[v],
+            color=color,
             lw=lw,
             alpha=alpha,
+            zorder=4 if v == "m3_hybrid" else 2,
             label=f"{VARIANT_LABELS[v]} |e_H|",
         )
 
@@ -67,6 +69,7 @@ def build_error_hpl_delay_svg(data: M07DataBundle, out_svg: Path) -> None:
             ls="--",
             lw=1.15,
             alpha=0.85,
+            zorder=3,
             label="M2_araim HPL",
         )
     if "m3_hybrid" in data.pulloff_series:
@@ -75,12 +78,13 @@ def build_error_hpl_delay_svg(data: M07DataBundle, out_svg: Path) -> None:
             s3.t_rel,
             s3.hpl,
             color=VARIANT_COLORS["m3_hybrid"],
-            ls="-",
-            lw=1.35,
-            alpha=0.9,
+            ls="--",
+            lw=1.65,
+            alpha=0.95,
+            zorder=3,
             label="M3_hybrid HPL",
         )
-        ax1.fill_between(s3.t_rel, 0.0, s3.hpl, color=VARIANT_COLORS["m3_hybrid"], alpha=0.09)
+        ax1.fill_between(s3.t_rel, 0.0, s3.hpl, color=VARIANT_COLORS["m3_hybrid"], alpha=0.10)
 
     ax1.axhline(AL_H_URBAN_M, color="#334155", ls=":", lw=1.2, label="AL_H = 15 m")
     ymax = max(40.0, float(np.nanpercentile(ref.err_h, 98)) * 2.2)
@@ -195,7 +199,58 @@ def _sample_replay_indices(t_rel: np.ndarray, target_frames: int) -> list[int]:
         min(hi, int(np.searchsorted(t_rel, 380.0))), hi, max(8, target_frames - 50), dtype=int
     )
     merged = sorted({int(i) for i in np.concatenate([a1, a2, a3]) if 0 <= i < n})
-    return merged[:target_frames]
+    if len(merged) <= target_frames:
+        return merged
+    pick = np.linspace(0, len(merged) - 1, target_frames, dtype=int)
+    return [merged[int(i)] for i in pick]
+
+
+def _plot_enu_trail_and_marker(
+    ax: plt.Axes,
+    pos: np.ndarray,
+    idx: int,
+    *,
+    tail_len: int,
+    color: str,
+    ls: str,
+    lw_old: float,
+    lw_new: float,
+    marker: str,
+    marker_size: float,
+    label: str,
+    zorder: int,
+) -> None:
+    tail_start = max(0, idx - tail_len)
+    if tail_start > 0:
+        ax.plot(
+            pos[: tail_start + 1, 0],
+            pos[: tail_start + 1, 1],
+            color=color,
+            ls=ls,
+            lw=lw_old,
+            alpha=0.30,
+            zorder=max(1, zorder - 3),
+        )
+    ax.plot(
+        pos[tail_start : idx + 1, 0],
+        pos[tail_start : idx + 1, 1],
+        color=color,
+        ls=ls,
+        lw=lw_new,
+        alpha=0.96,
+        label=label,
+        zorder=zorder - 1,
+    )
+    ax.scatter(
+        [float(pos[idx, 0])],
+        [float(pos[idx, 1])],
+        s=marker_size,
+        c=color,
+        marker=marker,
+        edgecolors="white",
+        linewidths=0.45 if marker_size >= 40 else 0.3,
+        zorder=zorder + 2,
+    )
 
 
 def _render_replay_gif_frames(data: M07DataBundle, n_frames: int) -> list[Image.Image]:
@@ -237,31 +292,61 @@ def _render_replay_gif_frames(data: M07DataBundle, n_frames: int) -> list[Image.
         ax_tl.cla()
         ax_sky.cla()
 
-        ax_xy.plot(
-            ref.gt_pos[: idx + 1, 0], ref.gt_pos[: idx + 1, 1], color="#0F172A", lw=1.3, label="GT"
+        _plot_enu_trail_and_marker(
+            ax_xy,
+            ref.gt_pos,
+            idx,
+            tail_len=60,
+            color="#0F172A",
+            ls="-",
+            lw_old=0.9,
+            lw_new=1.5,
+            marker="*",
+            marker_size=70,
+            label="GT",
+            zorder=6,
         )
-        ax_xy.plot(
-            m0.est_pos[: idx + 1, 0],
-            m0.est_pos[: idx + 1, 1],
+        _plot_enu_trail_and_marker(
+            ax_xy,
+            m0.est_pos,
+            idx,
+            tail_len=60,
             color=VARIANT_COLORS["m0_l2"],
-            lw=1.0,
-            alpha=0.8,
+            ls="-",
+            lw_old=0.8,
+            lw_new=1.2,
+            marker="o",
+            marker_size=22,
             label="M0",
+            zorder=4,
         )
-        ax_xy.plot(
-            m2.est_pos[: idx + 1, 0],
-            m2.est_pos[: idx + 1, 1],
+        _plot_enu_trail_and_marker(
+            ax_xy,
+            m2.est_pos,
+            idx,
+            tail_len=60,
             color=VARIANT_COLORS["m2_araim"],
-            lw=1.0,
-            alpha=0.8,
+            ls="--",
+            lw_old=0.85,
+            lw_new=1.35,
+            marker="o",
+            marker_size=22,
             label="M2",
+            zorder=5,
         )
-        ax_xy.plot(
-            ref.est_pos[: idx + 1, 0],
-            ref.est_pos[: idx + 1, 1],
+        _plot_enu_trail_and_marker(
+            ax_xy,
+            ref.est_pos,
+            idx,
+            tail_len=60,
             color=VARIANT_COLORS["m3_hybrid"],
-            lw=1.5,
+            ls="-",
+            lw_old=0.95,
+            lw_new=1.75,
+            marker="o",
+            marker_size=45,
             label="M3",
+            zorder=7,
         )
         cx, cy = float(ref.est_pos[idx, 0]), float(ref.est_pos[idx, 1])
         hpl_now = float(ref.hpl[idx])
@@ -290,15 +375,15 @@ def _render_replay_gif_frames(data: M07DataBundle, n_frames: int) -> list[Image.
             m0.t_rel[: idx + 1],
             m0.err_h[: idx + 1],
             color=VARIANT_COLORS["m0_l2"],
-            lw=0.95,
-            alpha=0.75,
+            lw=1.0,
+            alpha=0.88,
             label="M0 |e|",
         )
         ax_tl.plot(
             ref.t_rel[: idx + 1],
             ref.err_h[: idx + 1],
             color=VARIANT_COLORS["m3_hybrid"],
-            lw=1.35,
+            lw=1.45,
             label="M3 |e|",
         )
         ax_tl.plot(
@@ -306,7 +391,7 @@ def _render_replay_gif_frames(data: M07DataBundle, n_frames: int) -> list[Image.
             ref.hpl[: idx + 1],
             color=VARIANT_COLORS["m3_hybrid"],
             ls="--",
-            lw=1.15,
+            lw=1.2,
             label="M3 HPL",
         )
         ax_tl.axhline(AL_H_URBAN_M, color="#334155", ls=":", lw=1.0)
@@ -369,13 +454,40 @@ def _render_replay_gif_frames(data: M07DataBundle, n_frames: int) -> list[Image.
     return frames
 
 
+def _build_pinned_palette(sample_frame: Image.Image, colors: int) -> Image.Image:
+    """Build a quantized palette with exact brand colors pinned for crisp GIF contrast."""
+    pinned_rgb = [
+        (255, 255, 255),  # canvas white
+        (15, 23, 42),  # GT / dark slate
+        (213, 94, 0),  # M0 #D55E00 vermilion
+        (0, 114, 178),  # M2 #0072B2 deep Okabe-Ito blue
+        (0, 158, 115),  # M3 #009E73 solid green
+        (220, 38, 38),  # attack red #DC2626
+        (254, 226, 226),  # attack band #FEE2E2
+    ]
+    base = sample_frame.quantize(
+        colors=max(8, colors - len(pinned_rgb)),
+        method=Image.Quantize.MEDIANCUT,
+        dither=Image.Dither.NONE,
+    )
+    raw_pal = base.getpalette() or []
+    n_base = min(len(raw_pal) // 3, colors - len(pinned_rgb))
+    merged: list[int] = []
+    for r, g, b in pinned_rgb:
+        merged.extend([r, g, b])
+    merged.extend(raw_pal[: n_base * 3])
+    merged.extend([0] * (768 - len(merged)))
+    pal_img = Image.new("P", (1, 1))
+    pal_img.putpalette(merged[:768])
+    return pal_img
+
+
 def _save_quantized_gif(
     frames: list[Image.Image], out_gif: Path, colors: int, duration_ms: int
 ) -> int:
-    q_frames = [
-        im.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-        for im in frames
-    ]
+    mid_idx = len(frames) // 2
+    pal_img = _build_pinned_palette(frames[mid_idx], colors)
+    q_frames = [im.quantize(palette=pal_img, dither=Image.Dither.NONE) for im in frames]
     out_gif.parent.mkdir(parents=True, exist_ok=True)
     q_frames[0].save(
         out_gif,
@@ -394,7 +506,8 @@ def build_urbannav_replay_gif(data: M07DataBundle, out_gif: Path) -> None:
     frames = _render_replay_gif_frames(data, n_frames=70)
     size_bytes = _save_quantized_gif(frames, out_gif, colors=96, duration_ms=110)
     if size_bytes >= 1_950_000:
-        frames_small = frames[:: max(1, len(frames) // 56)][:56]
+        pick = np.linspace(0, len(frames) - 1, 56, dtype=int)
+        frames_small = [frames[int(i)] for i in pick]
         size_bytes = _save_quantized_gif(frames_small, out_gif, colors=64, duration_ms=130)
     if size_bytes >= 2_000_000:
         raise RuntimeError(f"Replay GIF exceeds 2.0 MB limit ({size_bytes} bytes): {out_gif}")

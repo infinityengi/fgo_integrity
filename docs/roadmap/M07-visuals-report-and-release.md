@@ -1,7 +1,7 @@
 # M07 — Rerun `.rrd` Replay, 6-Page IEEE Report, Slides & Release
 
 - **Status:** `mvp-done`
-- **Depends on:** M06 (`mvp-done`).
+- **Depends on:** M06 (`verified`).
 - **Goal:** Replace M00 synthetic showcase assets on `README.md` and GitHub Pages with real `UrbanNav-HK Medium-Urban-1` (Tsim Sha Tsui) benchmark figures, Rerun 3D `.rrd`/JSON replay bundle, a 6-page IEEE-style technical report, 10-slide deck, and 75-second MP4 demo reel (`D14`).
 
 ## MVP Exit Gate

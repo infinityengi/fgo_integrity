@@ -216,19 +216,19 @@ def make_architecture_svg() -> None:
     _box(
         ax,
         0.87,
-        0.56,
+        0.58,
         0.115,
-        0.22,
+        0.21,
         "ROS 2 Topics",
         "odom · PL\nstatus · diag",
         "#F1F5F9",
         "#334155",
     )
-    _box(ax, 0.87, 0.26, 0.115, 0.22, "Rerun 3D", ".rrd replay\nHPL ellipse", "#F1F5F9", "#334155")
+    _box(ax, 0.87, 0.30, 0.115, 0.21, "Rerun 3D", ".rrd replay\nHPL ellipse", "#F1F5F9", "#334155")
     _box(
         ax,
         0.87,
-        0.04,
+        0.08,
         0.115,
         0.16,
         "Parquet / CI",
@@ -238,21 +238,21 @@ def make_architecture_svg() -> None:
     )
 
     # Arrows
-    _arrow(ax, 0.19, 0.715, 0.24, 0.715, "/gnss/obs")
-    _arrow(ax, 0.41, 0.715, 0.45, 0.715, "attacked")
+    _arrow(ax, 0.19, 0.715, 0.24, 0.715, "/gnss/obs", ly=0.048)
+    _arrow(ax, 0.41, 0.715, 0.45, 0.715, "attacked", ly=0.055)
     _arrow(ax, 0.54, 0.61, 0.54, 0.53, "clamped σ̂, P̂", lx=0.065, ly=0.0)
     _arrow(ax, 0.19, 0.445, 0.45, 0.415, "/imu/data")
     _arrow(ax, 0.19, 0.175, 0.45, 0.30, "/lidar/odom", ly=-0.03)
     _arrow(ax, 0.64, 0.40, 0.69, 0.46, "P0, H, e0")
     _arrow(ax, 0.69, 0.35, 0.64, 0.33, "exclude", color="#DC2626", ly=-0.035)
-    _arrow(ax, 0.835, 0.64, 0.87, 0.66)
-    _arrow(ax, 0.835, 0.42, 0.87, 0.38)
-    _arrow(ax, 0.835, 0.32, 0.87, 0.13)
+    _arrow(ax, 0.835, 0.64, 0.87, 0.68)
+    _arrow(ax, 0.835, 0.42, 0.87, 0.40)
+    _arrow(ax, 0.835, 0.32, 0.87, 0.16)
 
     # Bottom provenance strip
     ax.text(
         0.5,
-        0.025,
+        0.022,
         "Clean-room rule (I7): Apache-2.0 core · Zero GPL linking (GVINS/FAST-LIO2/gnss_comm/evo quarantined) · Distinct from continuous-time gnssFGO",
         ha="center",
         va="center",
@@ -272,7 +272,7 @@ def make_factor_graph_svg() -> None:
 
     ax.text(
         0.5,
-        0.94,
+        0.96,
         "Sliding-Window Factor Graph Topology  ·  Window [k−2, k] & Woodbury Subset Downdate",
         ha="center",
         va="center",
@@ -285,7 +285,7 @@ def make_factor_graph_svg() -> None:
     y_pose, y_vel, y_bias, y_clk = 0.62, 0.40, 0.22, 0.80
 
     # Marginal prior
-    _box(ax, 0.03, 0.55, 0.11, 0.14, "Prior", "Schur\nΛ̃_marg", "#E2E8F0", "#475569")
+    _box(ax, 0.03, 0.51, 0.11, 0.22, "Prior", "Schur\nΛ̃_marg", "#E2E8F0", "#475569")
     ax.plot([0.14, xs[0] - 0.032], [0.62, y_pose], color="#475569", lw=1.6)
 
     # Edges between frames
@@ -413,7 +413,7 @@ def make_factor_graph_svg() -> None:
     jb = FancyBboxPatch(
         (0.695, 0.565),
         0.09,
-        0.285,
+        0.275,
         boxstyle="round,pad=0.008",
         fc="none",
         ec="#DC2626",
@@ -424,7 +424,7 @@ def make_factor_graph_svg() -> None:
     ax.add_patch(jb)
     ax.text(
         0.74,
-        0.875,
+        0.892,
         "Joint (X_k, C_k)\nWoodbury P₀",
         ha="center",
         va="center",

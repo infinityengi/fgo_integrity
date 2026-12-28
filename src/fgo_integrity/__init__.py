@@ -105,4 +105,4 @@ __all__ = [
     "woodbury_downdate",
     "wrap_to_pi",
 ]
-__version__ = "0.1.0"
+__version__ = "1.0.0"
